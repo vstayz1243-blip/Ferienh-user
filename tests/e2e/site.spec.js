@@ -68,6 +68,18 @@ test('both detail pages can be opened directly', async ({ page }) => {
     );
 });
 
+test('detail pages open the matching availability calendar', async ({ page }) => {
+    for (const house of ['141', '136']) {
+        await page.goto(`/ferienhaus-${house}.html`);
+        await page.getByRole('link', { name: /Verfügbarkeit prüfen/ }).first().click();
+
+        await expect(page).toHaveURL(new RegExp(`/haeuser\\?haus=${house}#verfuegbarkeit`));
+        await expect(page.locator(`[data-calendar-house="${house}"]`)).toHaveClass(/is-targeted/);
+        const otherHouse = house === '141' ? '136' : '141';
+        await expect(page.locator(`[data-calendar-house="${otherHouse}"]`)).not.toHaveClass(/is-targeted/);
+    }
+});
+
 test('desktop navigation links to the main sections', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile-chromium', 'The mobile menu has a dedicated test.');
     await page.goto('/');

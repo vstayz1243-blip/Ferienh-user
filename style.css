@@ -1922,3 +1922,29 @@ p, a, button, label, li, h1, h2, h3 {
         border-radius: 9px;
     }
 }
+
+
+/* Highlight the calendar selected from a house detail page. */
+.availability-calendar-card.is-targeted {
+    border-color: #8c9a80;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(140, 154, 128, .18);
+}
+.availability-calendar-card.is-targeted:focus {
+    outline: 2px solid #8c9a80;
+    outline-offset: 4px;
+}
+.detail-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 24px;
+}
+.detail-hero-inquiry {
+    color: rgba(255,255,255,.82);
+    font-size: 12px;
+    font-weight: 500;
+    transition: color .2s ease;
+}
+.detail-hero-inquiry:hover { color: #fff; }
+.detail-hero-inquiry span { margin-left: 10px; }
