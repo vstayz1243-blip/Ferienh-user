@@ -39,7 +39,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .hero { min-height: 790px; height: min(900px, 100svh); position: relative; display: flex; align-items: center; color: white; overflow: hidden; background: #30392f; }
 .hero-image, .hero-shade { position: absolute; inset: 0; }
-.hero-image { background: url("https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=2400&q=88") center 53%/cover; transform: scale(1.015); animation: heroReveal 1.3s ease-out both; }
+.hero-image { background: url("./Ferienhaus-Bilder/1a0be602-481d-4a05-8baa-5f8cf1b1940b.JPG") center 53%/cover; transform: scale(1.015); animation: heroReveal 1.3s ease-out both; }
 .hero-shade { background: linear-gradient(90deg, rgba(14,20,15,.72) 0%, rgba(14,20,15,.43) 48%, rgba(14,20,15,.08) 100%), linear-gradient(0deg, rgba(10,15,11,.35), transparent 35%); }
 .hero-content { position: relative; z-index: 1; width: min(760px, 78%); margin: 75px 0 0 12.5%; }
 .eyebrow { margin: 0 0 24px; color: #7b8374; font-size: 9px; line-height: 1.4; letter-spacing: 2.3px; font-weight: 700; }
