@@ -126,19 +126,7 @@ h1 em, h2 em { font-family: var(--serif); font-weight: 400; letter-spacing: -.06
     font-weight: 700;
     pointer-events: none;
 }
-.house-gallery-count {
-    position: absolute;
-    z-index: 2;
-    right: 15px;
-    bottom: 15px;
-    padding: 9px 11px;
-    color: white;
-    background: rgba(20,27,21,.65);
-    font-size: 8px;
-    font-weight: 600;
-    letter-spacing: 1.3px;
-    pointer-events: none;
-}
+
 .house-info { padding: 48px clamp(30px, 5vw, 68px); display: flex; flex-direction: column; justify-content: center; }
 .house-title-row { display: flex; align-items: end; justify-content: space-between; gap: 15px; }
 .house-title-row .eyebrow { margin-bottom: 8px; }
@@ -932,8 +920,7 @@ h1 em, h2 em, .detail-hero h1 em {
     height: 100%;
     object-fit: cover;
 }
-.house-gallery.gallery-carousel .image-label,
-.house-gallery.gallery-carousel .house-gallery-count {
+.house-gallery.gallery-carousel .image-label {
     z-index: 3;
 }
 .gallery-arrow {
