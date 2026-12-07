@@ -1923,7 +1923,6 @@ p, a, button, label, li, h1, h2, h3 {
     }
 }
 
-
 /* Highlight the calendar selected from a house detail page. */
 .availability-calendar-card.is-targeted {
     border-color: #8c9a80;
@@ -1948,3 +1947,36 @@ p, a, button, label, li, h1, h2, h3 {
 }
 .detail-hero-inquiry:hover { color: #fff; }
 .detail-hero-inquiry span { margin-left: 10px; }
+
+/* Direct Google Maps link above house price */
+.detail-price-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.detail-map-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 15px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: color .2s ease, border-color .2s ease;
+}
+
+.detail-map-link:hover {
+    color: var(--ink);
+    border-color: var(--ink);
+}
+
+@media (max-width: 650px) {
+    .detail-price-block {
+        align-items: flex-start;
+    }
+}

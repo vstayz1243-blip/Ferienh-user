@@ -42,7 +42,7 @@ test('homepage renders the landing page and links to both main sections', async 
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Rein ins Gefühl');
     await expect(page.locator('.home-house-promo')).toHaveCount(1);
     await expect(page.locator('#nearby-highlights .nearby-card')).toHaveCount(3);
-    await expect(page.locator('#dreiwelten-bottom')).toBeVisible();
+    await expect(page.locator('.dreiwelten-bottom')).toBeVisible();
     await page.goto('/auszeit');
     await expect(page.locator('#dreiwelten')).toBeVisible();
     await expect(page.locator('#idee')).toBeVisible();
@@ -55,17 +55,11 @@ test('homepage renders the landing page and links to both main sections', async 
 test('both detail pages can be opened directly', async ({ page }) => {
     await page.goto('/ferienhaus-141.html');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('141');
-    await expect(page.locator('.detail-booking a').first()).toHaveAttribute(
-        'href',
-        /etlink\.hptouristik\.de/
-    );
+    await expect(page.locator('.detail-booking a[href^="https://etlink.hptouristik.de/"]')).toHaveCount(1);
 
     await page.goto('/ferienhaus-136.html');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('136');
-    await expect(page.locator('.detail-booking a').first()).toHaveAttribute(
-        'href',
-        /etlink\.hptouristik\.de/
-    );
+    await expect(page.locator('.detail-booking a[href^="https://etlink.hptouristik.de/"]')).toHaveCount(1);
 });
 
 test('detail pages open the matching availability calendar', async ({ page }) => {
@@ -170,7 +164,7 @@ test('gallery opens and closes the lightbox', async ({ page }) => {
 
     const lightbox = page.locator('#galleryLightbox');
     await expect(lightbox).toBeVisible();
-    await expect(lightbox.locator('img')).toHaveAttribute('src', /images\.unsplash\.com/);
+    await expect(lightbox.locator('img')).toHaveAttribute('src', /Ferienhaus-Bilder\//);
 
     await lightbox.getByRole('button', { name: 'Bildansicht schließen' }).click();
     await expect(lightbox).not.toBeVisible();
