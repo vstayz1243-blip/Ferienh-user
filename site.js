@@ -370,4 +370,19 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             setStatus('Live-Daten aktuell nicht erreichbar. Bitte Verfügbarkeit direkt bei H&P prüfen. (' + error.message + ')', 'error');
         });
     });
+
+    // A detail-page CTA can deep-link to the matching calendar via ?haus=141|136.
+    const requestedHouse = new URLSearchParams(window.location.search).get('haus');
+    if (['141', '136'].includes(requestedHouse)) {
+        const targetCard = document.querySelector(`[data-calendar-house="${requestedHouse}"]`);
+        if (targetCard) {
+            targetCard.classList.add('is-targeted');
+            targetCard.setAttribute('tabindex', '-1');
+            requestAnimationFrame(() => {
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                targetCard.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+                targetCard.focus({ preventScroll: true });
+            });
+        }
+    }
 })();
