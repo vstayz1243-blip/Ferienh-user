@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ICAL from 'ical.js';
@@ -19,6 +19,31 @@ const feeds = {
 
 const cache = new Map();
 const inquiries = createInquiryHandler();
+
+// Public origin used for absolute URLs in sitemap.xml and robots.txt, e.g. https://www.example.de.
+// Without it the site is treated as non-public (LAN/dev) and asks crawlers not to index it.
+const PUBLIC_SITE_URL = normalizeSiteUrl(process.env.PUBLIC_SITE_URL);
+
+const SITEMAP_PATHS = [
+    { path: '/', file: 'index.html', priority: '1.0' },
+    { path: '/haeuser', file: 'haeuser.html', priority: '0.9' },
+    { path: '/ferienhaus-141.html', file: 'ferienhaus-141.html', priority: '0.9' },
+    { path: '/ferienhaus-136.html', file: 'ferienhaus-136.html', priority: '0.9' },
+    { path: '/auszeit', file: 'auszeit.html', priority: '0.7' },
+    { path: '/kontakt', file: 'kontakt.html', priority: '0.6' }
+];
+
+function normalizeSiteUrl(value) {
+    if (!value) return null;
+    try {
+        const url = new URL(value.trim());
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('unsupported protocol');
+        return url.origin;
+    } catch {
+        console.warn('PUBLIC_SITE_URL is not a valid http(s) URL and is ignored.');
+        return null;
+    }
+}
 
 const mimeTypes = {
     '.html': 'text/html; charset=utf-8',
@@ -253,6 +278,42 @@ async function handleApi(request, response, url) {
     }
 }
 
+function sendText(request, response, statusCode, contentType, body) {
+    response.writeHead(statusCode, {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=3600',
+        'X-Content-Type-Options': 'nosniff'
+    });
+    if (request.method === 'HEAD') response.end();
+    else response.end(body);
+}
+
+function buildRobotsTxt() {
+    if (!PUBLIC_SITE_URL) {
+        return 'User-agent: *\nDisallow: /\n';
+    }
+    return [
+        'User-agent: *',
+        'Allow: /',
+        'Disallow: /api/',
+        '',
+        `Sitemap: ${PUBLIC_SITE_URL}/sitemap.xml`,
+        ''
+    ].join('\n');
+}
+
+async function buildSitemapXml() {
+    const entries = await Promise.all(SITEMAP_PATHS.map(async ({ path: urlPath, file, priority }) => {
+        let lastmod = '';
+        try {
+            const { mtime } = await stat(path.join(ROOT, file));
+            lastmod = `\n    <lastmod>${mtime.toISOString().slice(0, 10)}</lastmod>`;
+        } catch {}
+        return `  <url>\n    <loc>${PUBLIC_SITE_URL}${urlPath}</loc>${lastmod}\n    <priority>${priority}</priority>\n  </url>`;
+    }));
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+}
+
 async function serveStatic(request, response, url) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         response.writeHead(405, { Allow: 'GET, HEAD' });
@@ -266,6 +327,20 @@ async function serveStatic(request, response, url) {
     } catch {
         response.writeHead(400);
         response.end('Bad request');
+        return;
+    }
+
+    if (pathname === '/robots.txt') {
+        sendText(request, response, 200, 'text/plain; charset=utf-8', buildRobotsTxt());
+        return;
+    }
+
+    if (pathname === '/sitemap.xml') {
+        if (!PUBLIC_SITE_URL) {
+            sendText(request, response, 404, 'text/plain; charset=utf-8', 'Not found');
+            return;
+        }
+        sendText(request, response, 200, 'application/xml; charset=utf-8', await buildSitemapXml());
         return;
     }
 
@@ -313,5 +388,8 @@ server.listen(PORT, HOST, () => {
     for (const house of ['141', '136']) {
         console.log(`H&P iCal feed for house ${house}: ${feeds[house] ? 'configured' : 'NOT configured'}`);
     }
+    console.log(PUBLIC_SITE_URL
+        ? `Search engine indexing enabled for ${PUBLIC_SITE_URL}`
+        : 'PUBLIC_SITE_URL not set: robots.txt blocks indexing, sitemap.xml disabled');
     console.log(`Inquiry e-mail delivery: ${inquiries.configured ? 'configured' : 'NOT configured (form falls back to the visitor\'s e-mail program)'}`);
 });
