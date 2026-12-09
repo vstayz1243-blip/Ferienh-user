@@ -90,7 +90,7 @@ The website and `/api/availability` must be served from the same origin so the b
 
 ## Booking
 
-The booking buttons link directly to the H&P booking links for the respective houses. Availability displayed on this website is indicative; H&P's booking system and its booking confirmation remain authoritative.
+The booking buttons link directly to the H&P booking links for the respective houses. On `/haeuser`, visitors can pick arrival and departure directly in either availability calendar: booked nights cannot be selected, a booked day can still be chosen as departure day, and "Zeitraum anfragen" opens `/kontakt?haus=…&anreise=…&abreise=…`, which prefills house and dates in the inquiry form (invalid or past dates are ignored). Availability displayed on this website is indicative; H&P's booking system and its booking confirmation remain authoritative.
 
 ## Images and licensing
 

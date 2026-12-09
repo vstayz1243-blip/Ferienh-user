@@ -220,6 +220,26 @@ try {
     }
 } catch {}
 
+// The availability calendar links here with ?haus=141&anreise=YYYY-MM-DD&abreise=YYYY-MM-DD.
+(() => {
+    if (!form || !arrival || !departure) return;
+    const params = new URLSearchParams(window.location.search);
+    const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+    const requestedArrival = params.get('anreise');
+    const requestedDeparture = params.get('abreise');
+    const requestedHouse = params.get('haus');
+
+    if (['141', '136'].includes(requestedHouse) && houseSelect) {
+        houseSelect.value = 'Ferienhaus ' + requestedHouse;
+    }
+    if (isoDate.test(requestedArrival || '') && isoDate.test(requestedDeparture || '')
+        && requestedArrival >= arrival.min && requestedDeparture > requestedArrival) {
+        arrival.value = requestedArrival;
+        departure.value = requestedDeparture;
+    }
+    updateBookingSummary();
+})();
+
 const year = new Date().getFullYear();
 document.querySelectorAll('#year, [data-year]').forEach((node) => node.textContent = year);
 
@@ -300,14 +320,105 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
         }
     };
 
+    // Date keys are ISO strings (YYYY-MM-DD); UTC arithmetic avoids DST shifts.
+    const shiftDateKey = (key, days) => {
+        const date = new Date(key + 'T00:00:00Z');
+        date.setUTCDate(date.getUTCDate() + days);
+        return date.toISOString().slice(0, 10);
+    };
+    const nightsBetween = (startKey, endKey) =>
+        Math.round((new Date(endKey + 'T00:00:00Z') - new Date(startKey + 'T00:00:00Z')) / 86400000);
+    const formatDateKey = (key, options = { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) =>
+        new Intl.DateTimeFormat('de-DE', options).format(new Date(key + 'T12:00:00'));
+
     document.querySelectorAll('[data-calendar-house]').forEach((card) => {
         const house = card.dataset.calendarHouse;
         let displayedMonth = new Date(now.getFullYear(), now.getMonth(), 1);
         let bookedDates = new Set();
         let dataLoaded = false;
+        let arrivalKey = null;
+        let departureKey = null;
+        let selectionNotice = '';
+        let focusKey = null;
         const monthLabel = card.querySelector('[data-calendar-month]');
         const daysContainer = card.querySelector('[data-calendar-days]');
         const status = card.querySelector('[data-calendar-status]');
+
+        // Selection panel: summary text, inquiry link and reset button.
+        const selectionPanel = document.createElement('div');
+        selectionPanel.className = 'calendar-selection';
+        selectionPanel.hidden = true;
+        const selectionText = document.createElement('p');
+        selectionText.className = 'calendar-selection-text';
+        selectionText.setAttribute('aria-live', 'polite');
+        selectionText.dataset.calendarSelectionText = '';
+        const selectionActions = document.createElement('div');
+        selectionActions.className = 'calendar-selection-actions';
+        const inquiryLink = document.createElement('a');
+        inquiryLink.className = 'button button-dark calendar-inquiry';
+        inquiryLink.dataset.calendarInquiry = '';
+        inquiryLink.innerHTML = 'Zeitraum anfragen <span aria-hidden="true">→</span>';
+        inquiryLink.hidden = true;
+        const resetButton = document.createElement('button');
+        resetButton.type = 'button';
+        resetButton.className = 'calendar-reset';
+        resetButton.dataset.calendarReset = '';
+        resetButton.textContent = 'Auswahl löschen';
+        resetButton.hidden = true;
+        selectionActions.append(inquiryLink, resetButton);
+        selectionPanel.append(selectionText, selectionActions);
+        daysContainer.after(selectionPanel);
+
+        const isNightFree = (key) => !bookedDates.has(key);
+        const areNightsFree = (startKey, endKey) => {
+            for (let key = startKey; key < endKey; key = shiftDateKey(key, 1)) {
+                if (!isNightFree(key)) return false;
+            }
+            return true;
+        };
+
+        const updateSelectionPanel = () => {
+            selectionPanel.hidden = !dataLoaded;
+            resetButton.hidden = !arrivalKey;
+            inquiryLink.hidden = !(arrivalKey && departureKey);
+            if (arrivalKey && departureKey) {
+                const nights = nightsBetween(arrivalKey, departureKey);
+                selectionText.textContent = `${formatDateKey(arrivalKey)} – ${formatDateKey(departureKey)} · ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}`;
+                const params = new URLSearchParams({ haus: house, anreise: arrivalKey, abreise: departureKey });
+                inquiryLink.href = `/kontakt?${params}`;
+            } else if (arrivalKey) {
+                selectionText.textContent = `${selectionNotice}Anreise: ${formatDateKey(arrivalKey)}. Wähle jetzt deinen Abreisetag.`;
+                inquiryLink.removeAttribute('href');
+            } else {
+                selectionText.textContent = 'Wähle einen freien Tag als Anreise, um deinen Zeitraum anzufragen.';
+                inquiryLink.removeAttribute('href');
+            }
+        };
+
+        const selectDate = (key) => {
+            selectionNotice = '';
+            focusKey = key;
+            if (!arrivalKey || departureKey || key < arrivalKey) {
+                arrivalKey = isNightFree(key) ? key : null;
+                departureKey = null;
+            } else if (key === arrivalKey) {
+                arrivalKey = null;
+            } else if (areNightsFree(arrivalKey, key)) {
+                departureKey = key;
+            } else {
+                selectionNotice = 'Dazwischen ist das Haus belegt, daher neue Anreise gewählt. ';
+                arrivalKey = isNightFree(key) ? key : null;
+            }
+            render();
+        };
+
+        resetButton.addEventListener('click', () => {
+            arrivalKey = null;
+            departureKey = null;
+            selectionNotice = '';
+            render();
+            daysContainer.querySelector('button.calendar-day')?.focus();
+        });
 
         const render = () => {
             const year = displayedMonth.getFullYear();
@@ -327,15 +438,38 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             for (let day = 1; day <= daysInMonth; day++) {
                 const date = new Date(year, month, day);
                 const key = [year, String(month + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
-                const cell = document.createElement('span');
                 const isBooked = bookedDates.has(key);
                 const isPast = date < new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                // A booked day still works as departure when every night before it is free.
+                const isPossibleDeparture = Boolean(arrivalKey && !departureKey && key > arrivalKey && areNightsFree(arrivalKey, key));
+                const selectable = dataLoaded && !isPast && (!isBooked || isPossibleDeparture);
+                const cell = document.createElement(selectable ? 'button' : 'span');
                 cell.className = 'calendar-day ' + (!dataLoaded ? 'is-unknown' : isBooked ? 'is-booked' : isPast ? 'is-past' : 'is-free');
                 cell.textContent = String(day);
-                const state = !dataLoaded ? 'Daten nicht verfügbar' : isBooked ? 'Belegt' : isPast ? 'Vergangenheit' : 'Laut H&P iCal frei';
+                let state = !dataLoaded ? 'Daten nicht verfügbar' : isBooked ? 'Belegt' : isPast ? 'Vergangenheit' : 'Laut H&P iCal frei';
+                if (selectable) {
+                    cell.type = 'button';
+                    cell.dataset.date = key;
+                    const isStart = key === arrivalKey;
+                    const isEnd = key === departureKey;
+                    cell.classList.toggle('is-selected-start', isStart);
+                    cell.classList.toggle('is-selected-end', isEnd);
+                    cell.setAttribute('aria-pressed', String(isStart || isEnd));
+                    if (isStart) state += ', gewählte Anreise';
+                    else if (isEnd) state += ', gewählte Abreise';
+                    else if (isPossibleDeparture) state += ', als Abreise wählbar';
+                    cell.addEventListener('click', () => selectDate(key));
+                }
+                if (arrivalKey && departureKey && key > arrivalKey && key < departureKey) cell.classList.add('is-in-range');
                 cell.setAttribute('aria-label', `${day}. ${monthLabel.textContent}: ${state}`);
                 if (year === now.getFullYear() && month === now.getMonth() && day === now.getDate()) cell.classList.add('is-today');
                 daysContainer.append(cell);
+            }
+
+            updateSelectionPanel();
+            if (focusKey) {
+                daysContainer.querySelector(`[data-date="${focusKey}"]`)?.focus();
+                focusKey = null;
             }
         };
 
