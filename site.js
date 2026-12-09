@@ -84,17 +84,7 @@ if (arrival && departure) {
 [guests, houseSelect].forEach((field) => field?.addEventListener('change', updateBookingSummary));
 updateBookingSummary();
 
-form?.addEventListener('submit', (event) => {
-    event.preventDefault();
-    if (!form.reportValidity()) return;
-    const nights = getNights();
-    if (nights < 1) {
-        departure?.setCustomValidity('Die Abreise muss mindestens einen Tag nach der Anreise liegen.');
-        departure?.reportValidity();
-        departure?.setCustomValidity('');
-        return;
-    }
-    const data = new FormData(form);
+const openMailDraft = (data, nights) => {
     const bookingUrl = getBookingUrl();
     const subject = encodeURIComponent('Buchungsanfrage – ' + data.get('house'));
     const body = encodeURIComponent([
@@ -110,8 +100,63 @@ form?.addEventListener('submit', (event) => {
         '',
         'Nachricht: ' + (data.get('message') || 'Keine zusätzliche Nachricht')
     ].join('\n'));
-    formMessage.textContent = 'Dein E-Mail-Programm wird geöffnet. Bitte ergänze den Empfänger, prüfe die Angaben und sende die Anfrage ab.';
     window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
+};
+
+const setFormMessage = (text, state = '') => {
+    if (!formMessage) return;
+    formMessage.textContent = text;
+    formMessage.dataset.state = state;
+};
+
+form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const nights = getNights();
+    if (nights < 1) {
+        departure?.setCustomValidity('Die Abreise muss mindestens einen Tag nach der Anreise liegen.');
+        departure?.reportValidity();
+        departure?.setCustomValidity('');
+        return;
+    }
+    const data = new FormData(form);
+    const submitButton = form.querySelector('[type="submit"]');
+    submitButton?.setAttribute('disabled', '');
+    form.setAttribute('aria-busy', 'true');
+    setFormMessage('Deine Anfrage wird gesendet …');
+
+    let response;
+    try {
+        response = await fetch('/api/inquiry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify(Object.fromEntries(data))
+        });
+    } catch {
+        response = null;
+    } finally {
+        submitButton?.removeAttribute('disabled');
+        form.removeAttribute('aria-busy');
+    }
+
+    if (response?.ok) {
+        form.reset();
+        updateBookingSummary();
+        setFormMessage('Vielen Dank! Deine Anfrage ist bei uns angekommen. Wir melden uns per E-Mail bei dir.', 'success');
+        return;
+    }
+
+    const payload = response ? await response.json().catch(() => ({})) : {};
+    if (response && (response.status === 400 || response.status === 429)) {
+        setFormMessage(payload.error || 'Bitte prüfe deine Angaben.', 'error');
+        const field = payload.field && form.elements.namedItem(payload.field);
+        if (field instanceof HTMLElement) field.focus();
+        return;
+    }
+
+    // Not configured, unreachable or failed on the server: fall back to the visitor's e-mail program.
+    setFormMessage('Der direkte Versand ist gerade nicht möglich. Dein E-Mail-Programm wird geöffnet: Bitte ergänze den Empfänger, prüfe die Angaben und sende die Anfrage ab.', 'error');
+    openMailDraft(data, nights);
 });
 
 // Five-second image carousels for the homepage and both house detail pages.

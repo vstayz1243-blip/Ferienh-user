@@ -223,6 +223,64 @@ test('contact form rejects an invalid email address', async ({ page }) => {
     expect(isValid).toBe(false);
 });
 
+async function fillInquiry(page) {
+    await page.goto('/kontakt');
+    await page.locator('#name').fill('Erika Mustermann');
+    await page.locator('#email').fill('erika@example.test');
+    await page.locator('#arrival').fill(dateOffset(20));
+    await page.locator('#departure').fill(dateOffset(23));
+    await page.locator('#house').selectOption('Ferienhaus 136');
+}
+
+test('contact form sends the inquiry directly to the server', async ({ page }) => {
+    let payload;
+    await page.route('**/api/inquiry', async (route) => {
+        payload = route.request().postDataJSON();
+        await route.fulfill({ status: 200, json: { accepted: true } });
+    });
+    await fillInquiry(page);
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    const message = page.locator('#formMessage');
+    await expect(message).toContainText('Vielen Dank');
+    await expect(message).toHaveAttribute('data-state', 'success');
+    expect(payload).toMatchObject({
+        name: 'Erika Mustermann',
+        email: 'erika@example.test',
+        house: 'Ferienhaus 136',
+        arrival: dateOffset(20),
+        departure: dateOffset(23),
+        guests: '2',
+        website: ''
+    });
+    await expect(page.locator('#name')).toHaveValue('');
+    await expect(page.locator('#stayDuration')).toHaveText('Bitte wähle An- und Abreise');
+});
+
+test('contact form shows server validation errors and focuses the field', async ({ page }) => {
+    await page.route('**/api/inquiry', (route) =>
+        route.fulfill({ status: 400, json: { error: 'Bitte gib eine gültige E-Mail-Adresse an.', field: 'email' } })
+    );
+    await fillInquiry(page);
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    await expect(page.locator('#formMessage')).toHaveText('Bitte gib eine gültige E-Mail-Adresse an.');
+    await expect(page.locator('#email')).toBeFocused();
+    await expect(page.locator('#name')).toHaveValue('Erika Mustermann');
+});
+
+test('contact form falls back to the e-mail program when direct delivery is unavailable', async ({ page }) => {
+    await page.route('**/api/inquiry', (route) =>
+        route.fulfill({ status: 503, json: { error: 'Der direkte Versand ist nicht eingerichtet.' } })
+    );
+    await fillInquiry(page);
+    // Headless Chromium has no mail handler, so the mailto: navigation leaves the page in place.
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    await expect(page.locator('#formMessage')).toContainText('E-Mail-Programm wird geöffnet');
+    await expect(page.locator('#name')).toHaveValue('Erika Mustermann');
+});
+
 test('house detail inquiry preselects the requested house', async ({ page }) => {
     await page.goto('/ferienhaus-136.html');
     await page.getByRole('link', { name: /Aufenthalt anfragen/ }).click();
