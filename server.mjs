@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ICAL from 'ical.js';
+import { createInquiryHandler } from './lib/inquiry.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3000);
@@ -17,6 +18,7 @@ const feeds = {
 };
 
 const cache = new Map();
+const inquiries = createInquiryHandler();
 
 // Public origin used for absolute URLs in sitemap.xml and robots.txt, e.g. https://www.example.de.
 // Without it the site is treated as non-public (LAN/dev) and asks crawlers not to index it.
@@ -223,7 +225,30 @@ async function getAvailability(house) {
     return { ...payload, cached: false };
 }
 
+async function handleInquiry(request, response) {
+    if (request.method !== 'POST') {
+        response.setHeader('Allow', 'POST');
+        sendJson(response, 405, { error: 'Method not allowed.' });
+        return;
+    }
+    try {
+        sendJson(response, 200, await inquiries.handle(request));
+    } catch (error) {
+        const statusCode = error.statusCode || 500;
+        if (statusCode >= 500) console.error('Inquiry error:', error.message, error.cause?.message || '');
+        sendJson(response, statusCode, {
+            error: statusCode === 500 ? 'Interner Fehler.' : error.message,
+            ...(error.field ? { field: error.field } : {})
+        });
+    }
+}
+
 async function handleApi(request, response, url) {
+    if (url.pathname === '/api/inquiry') {
+        await handleInquiry(request, response);
+        return;
+    }
+
     if (request.method !== 'GET') {
         sendJson(response, 405, { error: 'Method not allowed.' });
         return;
@@ -366,4 +391,5 @@ server.listen(PORT, HOST, () => {
     console.log(PUBLIC_SITE_URL
         ? `Search engine indexing enabled for ${PUBLIC_SITE_URL}`
         : 'PUBLIC_SITE_URL not set: robots.txt blocks indexing, sitemap.xml disabled');
+    console.log(`Inquiry e-mail delivery: ${inquiries.configured ? 'configured' : 'NOT configured (form falls back to the visitor\'s e-mail program)'}`);
 });

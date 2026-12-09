@@ -88,6 +88,14 @@ The installer configures UFW so that the website (TCP 80) and SSH (TCP 22) are r
 
 The website and `/api/availability` must be served from the same origin so the browser can call the API without exposing feed credentials or requiring a public CORS proxy.
 
+## Contact form delivery
+
+`POST /api/inquiry` accepts the contact form as JSON and sends it by e-mail to `INQUIRY_TO` via SMTP (see `.env.example`). Guests' addresses are set as `Reply-To`, so you can answer directly. The endpoint validates every field, accepts same-origin requests only, ignores submissions that fill the hidden honeypot field, and limits each IP address to 5 inquiries per hour (in memory; behind Nginx the `X-Real-IP` header is trusted only from localhost).
+
+If SMTP is not configured (HTTP 503) or delivery fails, the form falls back to the previous behaviour and prepares the inquiry in the visitor's e-mail program. Validation errors (400) and the rate limit (429) are shown in the form instead.
+
+On the LAN-only Raspberry Pi setup the server only needs outbound access to the SMTP server; no additional inbound port is opened.
+
 ## Booking
 
 The booking buttons link directly to the H&P booking links for the respective houses. On `/haeuser`, visitors can pick arrival and departure directly in either availability calendar: booked nights cannot be selected, a booked day can still be chosen as departure day, and "Zeitraum anfragen" opens `/kontakt?haus=…&anreise=…&abreise=…`, which prefills house and dates in the inquiry form (invalid or past dates are ignored). Availability displayed on this website is indicative; H&P's booking system and its booking confirmation remain authoritative.

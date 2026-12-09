@@ -1996,3 +1996,11 @@ p, a, button, label, li, h1, h2, h3 {
         align-items: flex-start;
     }
 }
+
+
+/* Contact form: spam trap and delivery status */
+.form-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-note[data-state="success"] { color: #4f6249; font-size: 12px; font-weight: 600; }
+.form-note[data-state="error"] { color: #a34d43; font-size: 12px; }
+.form-note a { text-decoration: underline; }
+.contact-form[aria-busy="true"] [type="submit"] { opacity: .6; cursor: progress; }
