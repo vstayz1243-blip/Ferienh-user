@@ -89,9 +89,13 @@
                     <label for="message">Zusätzliche Nachricht <span class="optional-label">(optional)</span></label>
                     <textarea id="message" name="message" rows="4" placeholder="Hast du noch Fragen oder besondere Wünsche?"></textarea>
                 </div>
-                <button class="button button-dark" type="submit">Anfrage per E-Mail vorbereiten <span aria-hidden="true">↗</span></button>
+                <div class="form-honeypot" aria-hidden="true">
+                    <label for="website">Website (bitte leer lassen)</label>
+                    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+                <button class="button button-dark" type="submit">Anfrage senden <span aria-hidden="true">↗</span></button>
                 <a class="booking-external-link" id="checkAvailabilityLink" href="https://etlink.hptouristik.de/?id=1828ce058f3e46a6b617ef0608db5af8" target="_blank" rel="noopener noreferrer">Direkt bei H&amp;P buchen <span aria-hidden="true">↗</span></a>
-                <p class="form-note" id="formMessage" role="status">Die Anfrage wird in deinem E-Mail-Programm vorbereitet. Du kannst sie dort prüfen und absenden. Es erfolgt kein automatischer Versand.</p>
+                <p class="form-note" id="formMessage" role="status">Deine Anfrage wird direkt an uns gesendet. Mit dem Absenden werden deine Angaben zur Bearbeitung der Anfrage verwendet (siehe <a href="./datenschutz.html">Datenschutz</a>).</p>
             </form>
         </section></main><footer class="site-footer">
         <a class="brand brand-footer" href="/"><span class="brand-mark">141<span>/</span>136</span><span class="brand-caption">FERIENHÄUSER · SCHWARZWALD</span></a>

@@ -165,6 +165,74 @@ test('calendar displays a controlled error when the API is unavailable', async (
     await expect(page.locator('[data-calendar-house="141"] .calendar-day.is-unknown').first()).toBeVisible();
 });
 
+async function clickCalendarDate(calendar, key) {
+    const day = calendar.locator(`[data-date="${key}"]`);
+    for (let attempt = 0; attempt < 3 && await day.count() === 0; attempt += 1) {
+        await calendar.locator('[data-calendar-next]').click();
+    }
+    await day.click();
+}
+
+test('calendar date selection prefills the contact form', async ({ page }) => {
+    const arrivalDate = dateOffset(1);
+    const departureDate = dateOffset(3);
+    await page.goto('/haeuser');
+    const calendar = page.locator('[data-calendar-house="136"]');
+    await expect(calendar.locator('[data-calendar-status]')).toContainText('Live-Daten von H&P geladen');
+
+    const inquiry = calendar.locator('[data-calendar-inquiry]');
+    await expect(inquiry).toBeHidden();
+
+    await clickCalendarDate(calendar, arrivalDate);
+    await expect(calendar.locator(`[data-date="${arrivalDate}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(calendar.locator('[data-calendar-selection-text]')).toContainText('Wähle jetzt deinen Abreisetag');
+
+    await clickCalendarDate(calendar, departureDate);
+    await expect(calendar.locator('[data-calendar-selection-text]')).toContainText('2 Nächte');
+    await expect(inquiry).toHaveAttribute('href', `/kontakt?haus=136&anreise=${arrivalDate}&abreise=${departureDate}`);
+
+    await inquiry.click();
+    await expect(page).toHaveURL(/\/kontakt\?/);
+    await expect(page.locator('#house')).toHaveValue('Ferienhaus 136');
+    await expect(page.locator('#arrival')).toHaveValue(arrivalDate);
+    await expect(page.locator('#departure')).toHaveValue(departureDate);
+    await expect(page.locator('#stayDuration')).toHaveText('2 Übernachtungen');
+});
+
+test('calendar selection respects booked nights', async ({ page }) => {
+    const bookedDate = dateOffset(5);
+    await page.goto('/haeuser');
+    const calendar = page.locator('[data-calendar-house="141"]');
+    await expect(calendar.locator('[data-calendar-status]')).toContainText('Live-Daten von H&P geladen');
+
+    // A booked day cannot start a stay.
+    await expect(calendar.locator(`[data-date="${bookedDate}"]`)).toHaveCount(0);
+
+    // ...but it can be the departure day when all nights before it are free.
+    await clickCalendarDate(calendar, dateOffset(2));
+    await clickCalendarDate(calendar, bookedDate);
+    await expect(calendar.locator('[data-calendar-selection-text]')).toContainText('3 Nächte');
+
+    // A stay across the booked night restarts the selection at the clicked day.
+    await calendar.locator('[data-calendar-reset]').click();
+    await expect(calendar.locator('[data-calendar-inquiry]')).toBeHidden();
+    await clickCalendarDate(calendar, dateOffset(4));
+    await clickCalendarDate(calendar, dateOffset(7));
+    await expect(calendar.locator('[data-calendar-selection-text]')).toContainText('belegt');
+    await expect(calendar.locator(`[data-date="${dateOffset(7)}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(calendar.locator('[data-calendar-inquiry]')).toBeHidden();
+});
+
+test('contact form ignores invalid date parameters', async ({ page }) => {
+    await page.goto('/kontakt?haus=141&anreise=2000-01-01&abreise=2000-01-05');
+    await expect(page.locator('#house')).toHaveValue('Ferienhaus 141');
+    await expect(page.locator('#arrival')).toHaveValue('');
+    await expect(page.locator('#departure')).toHaveValue('');
+
+    await page.goto(`/kontakt?anreise=${dateOffset(4)}&abreise=${dateOffset(2)}`);
+    await expect(page.locator('#arrival')).toHaveValue('');
+});
+
 test('gallery changes slides with its controls', async ({ page }) => {
     await page.goto('/haeuser');
     const gallery = page.locator('.house-gallery').first();
@@ -251,6 +319,64 @@ test('contact form rejects an invalid email address', async ({ page }) => {
 
     const isValid = await email.evaluate((element) => element.checkValidity());
     expect(isValid).toBe(false);
+});
+
+async function fillInquiry(page) {
+    await page.goto('/kontakt');
+    await page.locator('#name').fill('Erika Mustermann');
+    await page.locator('#email').fill('erika@example.test');
+    await page.locator('#arrival').fill(dateOffset(20));
+    await page.locator('#departure').fill(dateOffset(23));
+    await page.locator('#house').selectOption('Ferienhaus 136');
+}
+
+test('contact form sends the inquiry directly to the server', async ({ page }) => {
+    let payload;
+    await page.route('**/api/inquiry', async (route) => {
+        payload = route.request().postDataJSON();
+        await route.fulfill({ status: 200, json: { accepted: true } });
+    });
+    await fillInquiry(page);
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    const message = page.locator('#formMessage');
+    await expect(message).toContainText('Vielen Dank');
+    await expect(message).toHaveAttribute('data-state', 'success');
+    expect(payload).toMatchObject({
+        name: 'Erika Mustermann',
+        email: 'erika@example.test',
+        house: 'Ferienhaus 136',
+        arrival: dateOffset(20),
+        departure: dateOffset(23),
+        guests: '2',
+        website: ''
+    });
+    await expect(page.locator('#name')).toHaveValue('');
+    await expect(page.locator('#stayDuration')).toHaveText('Bitte wähle An- und Abreise');
+});
+
+test('contact form shows server validation errors and focuses the field', async ({ page }) => {
+    await page.route('**/api/inquiry', (route) =>
+        route.fulfill({ status: 400, json: { error: 'Bitte gib eine gültige E-Mail-Adresse an.', field: 'email' } })
+    );
+    await fillInquiry(page);
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    await expect(page.locator('#formMessage')).toHaveText('Bitte gib eine gültige E-Mail-Adresse an.');
+    await expect(page.locator('#email')).toBeFocused();
+    await expect(page.locator('#name')).toHaveValue('Erika Mustermann');
+});
+
+test('contact form falls back to the e-mail program when direct delivery is unavailable', async ({ page }) => {
+    await page.route('**/api/inquiry', (route) =>
+        route.fulfill({ status: 503, json: { error: 'Der direkte Versand ist nicht eingerichtet.' } })
+    );
+    await fillInquiry(page);
+    // Headless Chromium has no mail handler, so the mailto: navigation leaves the page in place.
+    await page.getByRole('button', { name: /Anfrage senden/ }).click();
+
+    await expect(page.locator('#formMessage')).toContainText('E-Mail-Programm wird geöffnet');
+    await expect(page.locator('#name')).toHaveValue('Erika Mustermann');
 });
 
 test('house detail inquiry preselects the requested house', async ({ page }) => {

@@ -13,7 +13,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "ical.js": "^2.2.1"
+    "ical.js": "^2.2.1",
+    "nodemailer": "10.6.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0"
