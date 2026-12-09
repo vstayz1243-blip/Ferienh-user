@@ -248,7 +248,8 @@ async function serveStatic(request, response, url) {
         '/': '/index.html',
         '/auszeit': '/auszeit.html',
         '/haeuser': '/haeuser.html',
-        '/kontakt': '/kontakt.html'
+        '/kontakt': '/kontakt.html',
+        '/faq': '/faq.html'
     };
     pathname = routeFiles[pathname] || pathname;
     const filePath = path.resolve(ROOT, `.${pathname}`);

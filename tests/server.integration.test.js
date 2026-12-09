@@ -143,6 +143,7 @@ test('unsupported API method is rejected with HTTP 405', async () => {
 test('website pages and frontend assets are served successfully', async () => {
     const paths = [
         '/',
+        '/faq',
         '/ferienhaus-141.html',
         '/ferienhaus-136.html',
         '/impressum.html',

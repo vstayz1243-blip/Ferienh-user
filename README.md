@@ -81,6 +81,10 @@ The installer configures UFW so that the website (TCP 80) and SSH (TCP 22) are r
 
 The website and `/api/availability` must be served from the same origin so the browser can call the API without exposing feed credentials or requiring a public CORS proxy.
 
+## FAQ & Anreise
+
+`/faq` (`faq.html`) answers common guest questions and describes how to get there. Answers that are not yet known are marked with `<span class="faq-placeholder" data-placeholder>Bitte ergänzen: …</span>` and are highlighted on the page. Replace every placeholder before publishing; `grep -n data-placeholder faq.html` lists the remaining ones.
+
 ## Booking
 
 The booking buttons link directly to the H&P booking links for the respective houses. Availability displayed on this website is indicative; H&P's booking system and its booking confirmation remain authoritative.

@@ -81,6 +81,36 @@ test('desktop navigation links to the main sections', async ({ page }, testInfo)
     await expect(navigation.getByRole('link', { name: 'Unsere Häuser' })).toHaveAttribute('href', '/haeuser');
     await expect(navigation.getByRole('link', { name: 'Die Auszeit' })).toHaveAttribute('href', '/auszeit');
     await expect(navigation.getByRole('link', { name: 'Kontakt' })).toHaveAttribute('href', '/kontakt');
+    await expect(navigation.getByRole('link', { name: 'FAQ & Anreise' })).toHaveAttribute('href', '/faq');
+});
+
+test('FAQ page answers expand and topic links jump to sections', async ({ page }) => {
+    await page.goto('/faq');
+    await expect(page).toHaveTitle(/FAQ & Anreise/);
+    await expect(page.locator('#main-navigation a[aria-current="page"]')).toHaveAttribute('href', '/faq');
+
+    for (const id of ['aufenthalt', 'ausstattung', 'buchung', 'anreise']) {
+        await expect(page.locator(`.faq-jump a[href="#${id}"]`)).toHaveCount(1);
+        await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+
+    const item = page.locator('.faq-item').filter({ hasText: 'Wie kann ich buchen?' });
+    const answer = item.locator('.faq-answer');
+    await expect(answer).toBeHidden();
+    await item.locator('summary').click();
+    await expect(answer).toBeVisible();
+    await expect(answer).toContainText('H&P Touristik');
+    await expect(answer.getByRole('link', { name: /Belegungskalendern/ })).toHaveAttribute('href', '/haeuser#verfuegbarkeit');
+    await item.locator('summary').click();
+    await expect(answer).toBeHidden();
+
+    const arrivalLinks = page.locator('#anreise .arrival-links a');
+    await expect(arrivalLinks).toHaveCount(2);
+    for (const link of await arrivalLinks.all()) {
+        await expect(link).toHaveAttribute('href', /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=47\.99\d+,8\.6\d+$/);
+        await expect(link).toHaveAttribute('rel', /noopener/);
+    }
+    await expect(page.locator('.faq-cta a[href="/kontakt"]')).toBeVisible();
 });
 
 test('mobile navigation opens and closes after selecting a section', async ({ page }, testInfo) => {
