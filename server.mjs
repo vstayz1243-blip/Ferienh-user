@@ -50,7 +50,7 @@ function normalizeSiteUrl(value) {
 // (server code, deploy scripts, tests, README, node_modules, …) answers 404.
 const PUBLIC_ASSET_PATTERNS = [
     /^\/[a-z0-9-]+\.html$/i,
-    /^\/(style\.css|site\.js)$/,
+    /^\/(style\.css|site\.js|favicon\.(ico|svg)|apple-touch-icon\.png)$/,
     /^\/Ferienhaus-Bilder\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|svg)$/i,
     /^\/fonts\/[a-z0-9-]+\.woff2$/,
     /^\/vendor\/(gsap|ScrollTrigger)\.min\.js$/

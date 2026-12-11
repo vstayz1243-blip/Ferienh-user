@@ -92,7 +92,7 @@ test('pages load no third-party resources before the visitor opts in', async ({ 
 });
 
 test('self-hosted fonts and scripts are served', async ({ request }) => {
-    for (const [path, type] of [['/fonts/roboto-latin-400-normal.woff2', 'font/woff2'], ['/vendor/gsap.min.js', 'text/javascript'], ['/vendor/ScrollTrigger.min.js', 'text/javascript']]) {
+    for (const [path, type] of [['/fonts/roboto-latin-400-normal.woff2', 'font/woff2'], ['/vendor/gsap.min.js', 'text/javascript'], ['/vendor/ScrollTrigger.min.js', 'text/javascript'], ['/favicon.ico', 'image/x-icon'], ['/favicon.svg', 'image/svg+xml'], ['/apple-touch-icon.png', 'image/png']]) {
         const response = await request.get(path);
         expect(response.status(), path).toBe(200);
         expect(response.headers()['content-type'], path).toContain(type);
