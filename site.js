@@ -565,3 +565,20 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
         }
     }
 })();
+
+// Google Maps is only loaded after the visitor asks for it (no IP transfer to Google before).
+(() => {
+    document.querySelectorAll('.map-consent').forEach((placeholder) => {
+        const button = placeholder.querySelector('.map-consent-button');
+        if (!button) return;
+        button.addEventListener('click', () => {
+            const iframe = document.createElement('iframe');
+            iframe.src = placeholder.dataset.mapSrc;
+            iframe.title = placeholder.dataset.mapTitle || 'Karte';
+            iframe.loading = 'lazy';
+            iframe.referrerPolicy = 'no-referrer-when-downgrade';
+            placeholder.replaceWith(iframe);
+            iframe.focus();
+        });
+    });
+})();

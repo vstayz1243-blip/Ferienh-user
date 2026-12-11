@@ -34,6 +34,8 @@ test.beforeEach(async ({ page }) => {
 
     // External fonts, stock images and animation CDN are not required for functional tests.
     await page.route('https://**/*', (route) => route.abort());
+    // GSAP scroll reveals are not needed for functional checks (self-hosted since the CDN was removed).
+    await page.route('**/vendor/*.js', (route) => route.abort());
 });
 
 test('homepage renders the landing page and links to both main sections', async ({ page }) => {
@@ -404,4 +406,14 @@ test('layout does not overflow horizontally on desktop or mobile', async ({ page
         content: document.documentElement.scrollWidth
     }));
     expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+test('Google Maps on the houses page only loads after the visitor clicks', async ({ page }) => {
+    await page.goto('/haeuser');
+    const placeholder = page.locator('.map-consent');
+    await expect(placeholder).toBeVisible();
+    await expect(page.locator('.location-map iframe')).toHaveCount(0);
+    await placeholder.getByRole('button', { name: 'Karte laden' }).click();
+    await expect(page.locator('.map-consent')).toHaveCount(0);
+    await expect(page.locator('.location-map iframe')).toHaveAttribute('src', /google\.com\/maps/);
 });

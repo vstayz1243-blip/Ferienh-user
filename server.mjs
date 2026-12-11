@@ -51,7 +51,9 @@ function normalizeSiteUrl(value) {
 const PUBLIC_ASSET_PATTERNS = [
     /^\/[a-z0-9-]+\.html$/i,
     /^\/(style\.css|site\.js)$/,
-    /^\/Ferienhaus-Bilder\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|svg)$/i
+    /^\/Ferienhaus-Bilder\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|svg)$/i,
+    /^\/fonts\/[a-z0-9-]+\.woff2$/,
+    /^\/vendor\/(gsap|ScrollTrigger)\.min\.js$/
 ];
 
 function isPublicAsset(pathname) {
@@ -68,7 +70,8 @@ const mimeTypes = {
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.webp': 'image/webp',
-    '.ico': 'image/x-icon'
+    '.ico': 'image/x-icon',
+    '.woff2': 'font/woff2'
 };
 
 function sendJson(response, statusCode, payload) {

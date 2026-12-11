@@ -44,6 +44,8 @@ test.beforeEach(async ({ page }) => {
 
     // Layout tests do not depend on third-party image, font or animation CDNs.
     await page.route('https://**/*', (route) => route.abort());
+    // GSAP scroll reveals are not needed for functional checks (self-hosted since the CDN was removed).
+    await page.route('**/vendor/*.js', (route) => route.abort());
 });
 
 for (const viewport of viewports) {
