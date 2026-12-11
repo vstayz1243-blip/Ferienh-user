@@ -92,6 +92,10 @@ The website and `/api/availability` must be served from the same origin so the b
 
 `/faq` (`faq.html`) answers common guest questions and describes how to get there. Answers that are not yet known are marked with `<span class="faq-placeholder" data-placeholder>Bitte ergänzen: …</span>` and are highlighted on the page. Replace every placeholder before publishing; `grep -n data-placeholder faq.html` lists the remaining ones.
 
+## Served files
+
+The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js` and images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`). Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
+
 ## Contact form delivery
 
 `POST /api/inquiry` accepts the contact form as JSON and sends it by e-mail to `INQUIRY_TO` via SMTP (see `.env.example`). Guests' addresses are set as `Reply-To`, so you can answer directly. The endpoint validates every field, accepts same-origin requests only, ignores submissions that fill the hidden honeypot field, and limits each IP address to 5 inquiries per hour (in memory; behind Nginx the `X-Real-IP` header is trusted only from localhost).

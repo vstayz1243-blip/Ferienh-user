@@ -46,6 +46,18 @@ function normalizeSiteUrl(value) {
     }
 }
 
+// Only these files are served from the project directory. Everything else
+// (server code, deploy scripts, tests, README, node_modules, …) answers 404.
+const PUBLIC_ASSET_PATTERNS = [
+    /^\/[a-z0-9-]+\.html$/i,
+    /^\/(style\.css|site\.js)$/,
+    /^\/Ferienhaus-Bilder\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|svg)$/i
+];
+
+function isPublicAsset(pathname) {
+    return PUBLIC_ASSET_PATTERNS.some((pattern) => pattern.test(pathname));
+}
+
 const mimeTypes = {
     '.html': 'text/html; charset=utf-8',
     '.css': 'text/css; charset=utf-8',
@@ -357,6 +369,12 @@ async function serveStatic(request, response, url) {
     if (!filePath.startsWith(ROOT + path.sep) || pathname.split('/').some((part) => part.startsWith('.'))) {
         response.writeHead(403);
         response.end('Forbidden');
+        return;
+    }
+
+    if (!isPublicAsset(pathname)) {
+        response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        response.end('Not found');
         return;
     }
 

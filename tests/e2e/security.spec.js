@@ -14,6 +14,21 @@ test('environment and hidden repository files are not served', async ({ request 
     }
 });
 
+test('only public website assets are served from the project directory', async ({ request }) => {
+    for (const path of ['/server.mjs', '/README.md', '/package.json', '/package-lock.json', '/script.ts',
+        '/playwright.config.js', '/deploy/install-raspberry-pi.sh', '/deploy/ferienhaus.service',
+        '/lib/inquiry.mjs', '/backend/', '/tests/e2e/security.spec.js', '/node_modules/ical.js/package.json',
+        '/playwright-report/index.html', '/.env.example']) {
+        const response = await request.get(path);
+        expect([403, 404], path).toContain(response.status());
+    }
+    for (const path of ['/', '/style.css', '/site.js', '/impressum.html', '/Ferienhaus-Bilder/dreiwelten-card.png',
+        '/Ferienhaus-Bilder/04ebb78b-8a0e-4342-8643-5d6bcbdcb89d.JPG']) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+    }
+});
+
 test('encoded path traversal cannot read files outside the web root', async ({ request }) => {
     const response = await request.get('/%2e%2e%2f.env');
     expect([400, 403, 404]).toContain(response.status());
