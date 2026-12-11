@@ -72,19 +72,62 @@ test('with PUBLIC_SITE_URL robots.txt allows indexing and sitemap.xml lists publ
     const locations = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     assert.deepEqual(locations, [
         'https://ferienhaus.example.test/',
+        'https://ferienhaus.example.test/en/',
         'https://ferienhaus.example.test/haeuser',
+        'https://ferienhaus.example.test/en/houses',
         'https://ferienhaus.example.test/ferienhaus-141.html',
+        'https://ferienhaus.example.test/en/holiday-home-141',
         'https://ferienhaus.example.test/ferienhaus-136.html',
+        'https://ferienhaus.example.test/en/holiday-home-136',
         'https://ferienhaus.example.test/auszeit',
+        'https://ferienhaus.example.test/en/getaway',
         'https://ferienhaus.example.test/faq',
-        'https://ferienhaus.example.test/kontakt'
+        'https://ferienhaus.example.test/en/faq',
+        'https://ferienhaus.example.test/kontakt',
+        'https://ferienhaus.example.test/en/contact'
     ]);
     assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);
+    assert.match(xml, /xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/);
+    // Every page names both language versions and German as default.
+    const urlBlocks = xml.split('<url>').slice(1);
+    assert.equal(urlBlocks.length, 14);
+    for (const block of urlBlocks) {
+        assert.match(block, /hreflang="de" href="https:\/\/ferienhaus\.example\.test\//);
+        assert.match(block, /hreflang="en" href="https:\/\/ferienhaus\.example\.test\/en\//);
+        assert.match(block, /hreflang="x-default"/);
+    }
 
     for (const location of locations) {
         const response = await fetch(baseUrl + new URL(location).pathname);
         assert.equal(response.status, 200, `Sitemap entry ${location} must be served`);
+        const html = await response.text();
+        const expectedLang = new URL(location).pathname.startsWith('/en/') ? 'en' : 'de';
+        assert.match(html, new RegExp(`<html lang="${expectedLang}">`), `${location} must declare lang="${expectedLang}"`);
     }
+});
+
+test('English pages link back to their German counterparts and vice versa', async () => {
+    const pairs = [
+        ['index.html', 'en/index.html', '/', '/en/'],
+        ['haeuser.html', 'en/houses.html', '/haeuser', '/en/houses'],
+        ['ferienhaus-141.html', 'en/holiday-home-141.html', '/ferienhaus-141.html', '/en/holiday-home-141'],
+        ['ferienhaus-136.html', 'en/holiday-home-136.html', '/ferienhaus-136.html', '/en/holiday-home-136'],
+        ['auszeit.html', 'en/getaway.html', '/auszeit', '/en/getaway'],
+        ['faq.html', 'en/faq.html', '/faq', '/en/faq'],
+        ['kontakt.html', 'en/contact.html', '/kontakt', '/en/contact']
+    ];
+    for (const [deFile, enFile, dePath, enPath] of pairs) {
+        const de = await readFile(path.join(ROOT, deFile), 'utf8');
+        const en = await readFile(path.join(ROOT, enFile), 'utf8');
+        assert.ok(de.includes(`class="lang-switch" href="${enPath}"`), `${deFile} must switch to ${enPath}`);
+        assert.ok(en.includes(`class="lang-switch" href="${dePath}"`), `${enFile} must switch to ${dePath}`);
+        // English pages use root-relative asset paths so they work below /en/.
+        assert.doesNotMatch(en, /(src|href)="\.\//, `${enFile} must not use ./ paths`);
+    }
+    const enDetail = JSON.parse((await readFile(path.join(ROOT, 'en/holiday-home-141.html'), 'utf8'))
+        .match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(enDetail['@type'], 'VacationRental');
+    assert.equal(enDetail.containsPlace.numberOfBedrooms, 3);
 });
 
 test('house detail pages contain valid VacationRental structured data', async () => {

@@ -1,10 +1,98 @@
+// Page language decides UI texts and date formats (German pages: lang="de", English pages under /en/: lang="en").
+const LANG = document.documentElement.lang?.toLowerCase().startsWith('en') ? 'en' : 'de';
+const LOCALE = LANG === 'en' ? 'en-GB' : 'de-DE';
+const CONTACT_PATH = LANG === 'en' ? '/en/contact' : '/kontakt';
+const I18N = {
+    de: {
+        menuOpen: 'Menü öffnen',
+        menuClose: 'Menü schließen',
+        nights: (n) => n + (n === 1 ? ' Nacht' : ' Nächte'),
+        overnightStays: (n) => n + (n === 1 ? ' Übernachtung' : ' Übernachtungen'),
+        chooseDates: 'Bitte wähle An- und Abreise',
+        datesSummary: 'Dein Zeitraum wird hier zusammengefasst.',
+        departureAfterArrival: 'Die Abreise muss mindestens einen Tag nach der Anreise liegen.',
+        sending: 'Deine Anfrage wird gesendet …',
+        sent: 'Vielen Dank! Deine Anfrage ist bei uns angekommen. Wir melden uns per E-Mail bei dir.',
+        checkInput: 'Bitte prüfe deine Angaben.',
+        fallback: 'Der direkte Versand ist gerade nicht möglich. Dein E-Mail-Programm wird geöffnet: Bitte ergänze den Empfänger, prüfe die Angaben und sende die Anfrage ab.',
+        fieldErrors: null,
+        tooMany: null,
+        mail: { subject: 'Buchungsanfrage – ', name: 'Name: ', email: 'E-Mail: ', house: 'Haus: ', arrival: 'Anreise: ', departure: 'Abreise: ', duration: 'Aufenthaltsdauer: ', guests: 'Personen: ', availability: 'Verfügbarkeit bei H&P: ', message: 'Nachricht: ', noMessage: 'Keine zusätzliche Nachricht' },
+        prevImage: 'Vorheriges Bild',
+        nextImage: 'Nächstes Bild',
+        enlarged: 'Ferienhaus – vergrößertes Bild',
+        availabilityError: 'Verfügbarkeitsdaten konnten nicht geladen werden.',
+        requestPeriod: 'Zeitraum anfragen',
+        clearSelection: 'Auswahl löschen',
+        arrivalChosen: (date) => `Anreise: ${date}. Wähle jetzt deinen Abreisetag.`,
+        pickArrival: 'Wähle einen freien Tag als Anreise, um deinen Zeitraum anzufragen.',
+        bookedBetween: 'Dazwischen ist das Haus belegt, daher neue Anreise gewählt. ',
+        stateUnknown: 'Daten nicht verfügbar',
+        stateBooked: 'Belegt',
+        statePast: 'Vergangenheit',
+        stateFree: 'Laut H&P iCal frei',
+        stateStart: ', gewählte Anreise',
+        stateEnd: ', gewählte Abreise',
+        statePossibleEnd: ', als Abreise wählbar',
+        dayLabel: (day, month, state) => `${day}. ${month}: ${state}`,
+        liveLoaded: (time) => `Live-Daten von H&P geladen${time ? ' · Stand: ' + time : ''}. Freie Tage sind unverbindlich; maßgeblich ist die Buchungsbestätigung von H&P.`,
+        liveError: (message) => 'Live-Daten aktuell nicht erreichbar. Bitte Verfügbarkeit direkt bei H&P prüfen. (' + message + ')',
+        map: 'Karte'
+    },
+    en: {
+        menuOpen: 'Open menu',
+        menuClose: 'Close menu',
+        nights: (n) => n + (n === 1 ? ' night' : ' nights'),
+        overnightStays: (n) => n + (n === 1 ? ' night' : ' nights'),
+        chooseDates: 'Please choose arrival and departure',
+        datesSummary: 'Your dates will be summarised here.',
+        departureAfterArrival: 'Departure must be at least one day after arrival.',
+        sending: 'Sending your enquiry …',
+        sent: 'Thank you! We have received your enquiry and will get back to you by e-mail.',
+        checkInput: 'Please check your details.',
+        fallback: 'Sending directly is not possible right now. Your e-mail program will open: please add the recipient, check the details and send the enquiry.',
+        fieldErrors: {
+            name: 'Please enter your name (100 characters at most).',
+            email: 'Please enter a valid e-mail address.',
+            house: 'Please choose a house.',
+            arrival: 'Please choose a valid arrival date that is not in the past.',
+            departure: 'Departure must be at least one day after arrival.',
+            guests: 'Please enter between 1 and 12 guests.',
+            message: 'Your message may be 2000 characters at most.'
+        },
+        tooMany: 'Too many enquiries. Please try again later.',
+        mail: { subject: 'Booking enquiry – ', name: 'Name: ', email: 'E-mail: ', house: 'House: ', arrival: 'Arrival: ', departure: 'Departure: ', duration: 'Length of stay: ', guests: 'Guests: ', availability: 'Availability at H&P: ', message: 'Message: ', noMessage: 'No additional message' },
+        prevImage: 'Previous image',
+        nextImage: 'Next image',
+        enlarged: 'Holiday home – enlarged image',
+        availabilityError: 'Availability could not be loaded.',
+        requestPeriod: 'Enquire about these dates',
+        clearSelection: 'Clear selection',
+        arrivalChosen: (date) => `Arrival: ${date}. Now choose your departure day.`,
+        pickArrival: 'Choose a free day as arrival to enquire about your dates.',
+        bookedBetween: 'The house is booked in between, so a new arrival was chosen. ',
+        stateUnknown: 'No data available',
+        stateBooked: 'Booked',
+        statePast: 'Past',
+        stateFree: 'Free according to H&P iCal',
+        stateStart: ', selected arrival',
+        stateEnd: ', selected departure',
+        statePossibleEnd: ', can be chosen as departure',
+        dayLabel: (day, month, state) => `${day} ${month}: ${state}`,
+        liveLoaded: (time) => `Live data from H&P loaded${time ? ' · as of ' + time : ''}. Free days are not binding; the booking confirmation from H&P is what counts.`,
+        liveError: (message) => 'Live data is currently unavailable. Please check availability directly at H&P. (' + message + ')',
+        map: 'Map'
+    }
+};
+const T = I18N[LANG];
+
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('.main-navigation');
 
 menuButton?.addEventListener('click', () => {
     const open = menuButton.getAttribute('aria-expanded') === 'true';
     menuButton.setAttribute('aria-expanded', String(!open));
-    menuButton.setAttribute('aria-label', open ? 'Menü öffnen' : 'Menü schließen');
+    menuButton.setAttribute('aria-label', open ? T.menuOpen : T.menuClose);
     navigation?.classList.toggle('is-open', !open);
     document.body.classList.toggle('menu-open', !open);
 });
@@ -12,7 +100,7 @@ menuButton?.addEventListener('click', () => {
 navigation?.querySelectorAll('a').forEach((link) => {
     link.addEventListener('click', () => {
         menuButton?.setAttribute('aria-expanded', 'false');
-        menuButton?.setAttribute('aria-label', 'Menü öffnen');
+        menuButton?.setAttribute('aria-label', T.menuOpen);
         navigation?.classList.remove('is-open');
         document.body.classList.remove('menu-open');
     });
@@ -44,7 +132,7 @@ const checkAvailabilityLink = document.querySelector('#checkAvailabilityLink');
 
 const formatDate = (value) => {
     if (!value) return '';
-    return new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })
+    return new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric' })
         .format(new Date(value + 'T12:00:00'));
 };
 const getNights = () => {
@@ -62,10 +150,10 @@ const updateBookingSummary = () => {
     if (!arrival || !departure) return;
     const nights = getNights();
     const validDates = nights > 0;
-    if (stayDuration) stayDuration.textContent = validDates ? nights + (nights === 1 ? ' Übernachtung' : ' Übernachtungen') : 'Bitte wähle An- und Abreise';
+    if (stayDuration) stayDuration.textContent = validDates ? T.overnightStays(nights) : T.chooseDates;
     if (stayDates) stayDates.textContent = arrival.value && departure.value && validDates
         ? formatDate(arrival.value) + ' – ' + formatDate(departure.value)
-        : 'Dein Zeitraum wird hier zusammengefasst.';
+        : T.datesSummary;
     if (stayNights) stayNights.textContent = validDates ? String(nights) : '–';
     if (departure) departure.min = arrival.value || new Date().toISOString().slice(0, 10);
     if (checkAvailabilityLink) checkAvailabilityLink.href = getBookingUrl();
@@ -86,19 +174,20 @@ updateBookingSummary();
 
 const openMailDraft = (data, nights) => {
     const bookingUrl = getBookingUrl();
-    const subject = encodeURIComponent('Buchungsanfrage – ' + data.get('house'));
+    const m = T.mail;
+    const subject = encodeURIComponent(m.subject + data.get('house'));
     const body = encodeURIComponent([
-        'Name: ' + data.get('name'),
-        'E-Mail: ' + data.get('email'),
-        'Haus: ' + data.get('house'),
-        'Anreise: ' + formatDate(data.get('arrival')),
-        'Abreise: ' + formatDate(data.get('departure')),
-        'Aufenthaltsdauer: ' + nights + (nights === 1 ? ' Nacht' : ' Nächte'),
-        'Personen: ' + data.get('guests'),
+        m.name + data.get('name'),
+        m.email + data.get('email'),
+        m.house + data.get('house'),
+        m.arrival + formatDate(data.get('arrival')),
+        m.departure + formatDate(data.get('departure')),
+        m.duration + T.nights(nights),
+        m.guests + data.get('guests'),
         '',
-        'Verfügbarkeit bei H&P: ' + bookingUrl,
+        m.availability + bookingUrl,
         '',
-        'Nachricht: ' + (data.get('message') || 'Keine zusätzliche Nachricht')
+        m.message + (data.get('message') || m.noMessage)
     ].join('\n'));
     window.location.href = 'mailto:?subject=' + subject + '&body=' + body;
 };
@@ -114,7 +203,7 @@ form?.addEventListener('submit', async (event) => {
     if (!form.reportValidity()) return;
     const nights = getNights();
     if (nights < 1) {
-        departure?.setCustomValidity('Die Abreise muss mindestens einen Tag nach der Anreise liegen.');
+        departure?.setCustomValidity(T.departureAfterArrival);
         departure?.reportValidity();
         departure?.setCustomValidity('');
         return;
@@ -123,7 +212,7 @@ form?.addEventListener('submit', async (event) => {
     const submitButton = form.querySelector('[type="submit"]');
     submitButton?.setAttribute('disabled', '');
     form.setAttribute('aria-busy', 'true');
-    setFormMessage('Deine Anfrage wird gesendet …');
+    setFormMessage(T.sending);
 
     let response;
     try {
@@ -142,20 +231,21 @@ form?.addEventListener('submit', async (event) => {
     if (response?.ok) {
         form.reset();
         updateBookingSummary();
-        setFormMessage('Vielen Dank! Deine Anfrage ist bei uns angekommen. Wir melden uns per E-Mail bei dir.', 'success');
+        setFormMessage(T.sent, 'success');
         return;
     }
 
     const payload = response ? await response.json().catch(() => ({})) : {};
     if (response && (response.status === 400 || response.status === 429)) {
-        setFormMessage(payload.error || 'Bitte prüfe deine Angaben.', 'error');
+        const localized = response.status === 429 ? T.tooMany : T.fieldErrors?.[payload.field] ?? (T.fieldErrors ? T.checkInput : null);
+        setFormMessage(localized || payload.error || T.checkInput, 'error');
         const field = payload.field && form.elements.namedItem(payload.field);
         if (field instanceof HTMLElement) field.focus();
         return;
     }
 
     // Not configured, unreachable or failed on the server: fall back to the visitor's e-mail program.
-    setFormMessage('Der direkte Versand ist gerade nicht möglich. Dein E-Mail-Programm wird geöffnet: Bitte ergänze den Empfänger, prüfe die Angaben und sende die Anfrage ab.', 'error');
+    setFormMessage(T.fallback, 'error');
     openMailDraft(data, nights);
 });
 
@@ -172,13 +262,13 @@ document.querySelectorAll('.house-gallery, .photo-gallery').forEach((gallery) =>
     const previous = document.createElement('button');
     previous.type = 'button';
     previous.className = 'gallery-arrow gallery-arrow-prev';
-    previous.setAttribute('aria-label', 'Vorheriges Bild');
+    previous.setAttribute('aria-label', T.prevImage);
     previous.innerHTML = '<span aria-hidden="true">‹</span>';
 
     const next = document.createElement('button');
     next.type = 'button';
     next.className = 'gallery-arrow gallery-arrow-next';
-    next.setAttribute('aria-label', 'Nächstes Bild');
+    next.setAttribute('aria-label', T.nextImage);
     next.innerHTML = '<span aria-hidden="true">›</span>';
 
     const counter = document.createElement('span');
@@ -241,7 +331,7 @@ document.querySelectorAll('.house-gallery, .photo-gallery').forEach((gallery) =>
             if (!dialog || !image) return;
             const source = slide.dataset.galleryImage;
             image.src = source;
-            image.alt = slide.querySelector('img')?.alt || 'Ferienhaus – vergrößertes Bild';
+            image.alt = slide.querySelector('img')?.alt || T.enlarged;
             dialog.showModal();
         });
     });
@@ -353,7 +443,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             cache: 'no-store'
         }).then(async (response) => {
             const payload = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(payload.error || payload.detail || 'Verfügbarkeitsdaten konnten nicht geladen werden.');
+            if (!response.ok) throw new Error(payload.error || payload.detail || T.availabilityError);
             return payload;
         });
         availabilityCache.set(house, request);
@@ -374,7 +464,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
     const nightsBetween = (startKey, endKey) =>
         Math.round((new Date(endKey + 'T00:00:00Z') - new Date(startKey + 'T00:00:00Z')) / 86400000);
     const formatDateKey = (key, options = { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) =>
-        new Intl.DateTimeFormat('de-DE', options).format(new Date(key + 'T12:00:00'));
+        new Intl.DateTimeFormat(LOCALE, options).format(new Date(key + 'T12:00:00'));
 
     document.querySelectorAll('[data-calendar-house]').forEach((card) => {
         const house = card.dataset.calendarHouse;
@@ -402,13 +492,13 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
         const inquiryLink = document.createElement('a');
         inquiryLink.className = 'button button-dark calendar-inquiry';
         inquiryLink.dataset.calendarInquiry = '';
-        inquiryLink.innerHTML = 'Zeitraum anfragen <span aria-hidden="true">→</span>';
+        inquiryLink.innerHTML = T.requestPeriod + ' <span aria-hidden="true">→</span>';
         inquiryLink.hidden = true;
         const resetButton = document.createElement('button');
         resetButton.type = 'button';
         resetButton.className = 'calendar-reset';
         resetButton.dataset.calendarReset = '';
-        resetButton.textContent = 'Auswahl löschen';
+        resetButton.textContent = T.clearSelection;
         resetButton.hidden = true;
         selectionActions.append(inquiryLink, resetButton);
         selectionPanel.append(selectionText, selectionActions);
@@ -428,14 +518,14 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             inquiryLink.hidden = !(arrivalKey && departureKey);
             if (arrivalKey && departureKey) {
                 const nights = nightsBetween(arrivalKey, departureKey);
-                selectionText.textContent = `${formatDateKey(arrivalKey)} – ${formatDateKey(departureKey)} · ${nights} ${nights === 1 ? 'Nacht' : 'Nächte'}`;
+                selectionText.textContent = `${formatDateKey(arrivalKey)} – ${formatDateKey(departureKey)} · ${T.nights(nights)}`;
                 const params = new URLSearchParams({ haus: house, anreise: arrivalKey, abreise: departureKey });
-                inquiryLink.href = `/kontakt?${params}`;
+                inquiryLink.href = `${CONTACT_PATH}?${params}`;
             } else if (arrivalKey) {
-                selectionText.textContent = `${selectionNotice}Anreise: ${formatDateKey(arrivalKey)}. Wähle jetzt deinen Abreisetag.`;
+                selectionText.textContent = selectionNotice + T.arrivalChosen(formatDateKey(arrivalKey));
                 inquiryLink.removeAttribute('href');
             } else {
-                selectionText.textContent = 'Wähle einen freien Tag als Anreise, um deinen Zeitraum anzufragen.';
+                selectionText.textContent = T.pickArrival;
                 inquiryLink.removeAttribute('href');
             }
         };
@@ -451,7 +541,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             } else if (areNightsFree(arrivalKey, key)) {
                 departureKey = key;
             } else {
-                selectionNotice = 'Dazwischen ist das Haus belegt, daher neue Anreise gewählt. ';
+                selectionNotice = T.bookedBetween;
                 arrivalKey = isNightFree(key) ? key : null;
             }
             render();
@@ -468,7 +558,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
         const render = () => {
             const year = displayedMonth.getFullYear();
             const month = displayedMonth.getMonth();
-            monthLabel.textContent = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric' }).format(displayedMonth);
+            monthLabel.textContent = new Intl.DateTimeFormat(LOCALE, { month: 'long', year: 'numeric' }).format(displayedMonth);
             daysContainer.replaceChildren();
             const firstWeekday = (new Date(year, month, 1).getDay() + 6) % 7;
             const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -491,7 +581,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
                 const cell = document.createElement(selectable ? 'button' : 'span');
                 cell.className = 'calendar-day ' + (!dataLoaded ? 'is-unknown' : isBooked ? 'is-booked' : isPast ? 'is-past' : 'is-free');
                 cell.textContent = String(day);
-                let state = !dataLoaded ? 'Daten nicht verfügbar' : isBooked ? 'Belegt' : isPast ? 'Vergangenheit' : 'Laut H&P iCal frei';
+                let state = !dataLoaded ? T.stateUnknown : isBooked ? T.stateBooked : isPast ? T.statePast : T.stateFree;
                 if (selectable) {
                     cell.type = 'button';
                     cell.dataset.date = key;
@@ -500,13 +590,13 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
                     cell.classList.toggle('is-selected-start', isStart);
                     cell.classList.toggle('is-selected-end', isEnd);
                     cell.setAttribute('aria-pressed', String(isStart || isEnd));
-                    if (isStart) state += ', gewählte Anreise';
-                    else if (isEnd) state += ', gewählte Abreise';
-                    else if (isPossibleDeparture) state += ', als Abreise wählbar';
+                    if (isStart) state += T.stateStart;
+                    else if (isEnd) state += T.stateEnd;
+                    else if (isPossibleDeparture) state += T.statePossibleEnd;
                     cell.addEventListener('click', () => selectDate(key));
                 }
                 if (arrivalKey && departureKey && key > arrivalKey && key < departureKey) cell.classList.add('is-in-range');
-                cell.setAttribute('aria-label', `${day}. ${monthLabel.textContent}: ${state}`);
+                cell.setAttribute('aria-label', T.dayLabel(day, monthLabel.textContent, state));
                 if (year === now.getFullYear() && month === now.getMonth() && day === now.getDate()) cell.classList.add('is-today');
                 daysContainer.append(cell);
             }
@@ -540,13 +630,13 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
             render();
             const fetchedAt = payload.fetchedAt ? new Date(payload.fetchedAt) : null;
             const time = fetchedAt && !Number.isNaN(fetchedAt.getTime())
-                ? new Intl.DateTimeFormat('de-DE', { dateStyle: 'short', timeStyle: 'short' }).format(fetchedAt)
+                ? new Intl.DateTimeFormat(LOCALE, { dateStyle: 'short', timeStyle: 'short' }).format(fetchedAt)
                 : '';
-            setStatus(`Live-Daten von H&P geladen${time ? ' · Stand: ' + time : ''}. Freie Tage sind unverbindlich; maßgeblich ist die Buchungsbestätigung von H&P.`, 'success');
+            setStatus(T.liveLoaded(time), 'success');
         }).catch((error) => {
             dataLoaded = false;
             render();
-            setStatus('Live-Daten aktuell nicht erreichbar. Bitte Verfügbarkeit direkt bei H&P prüfen. (' + error.message + ')', 'error');
+            setStatus(T.liveError(error.message), 'error');
         });
     });
 
@@ -574,7 +664,7 @@ const AVAILABILITY_API_BASE = ['localhost', '127.0.0.1'].includes(window.locatio
         button.addEventListener('click', () => {
             const iframe = document.createElement('iframe');
             iframe.src = placeholder.dataset.mapSrc;
-            iframe.title = placeholder.dataset.mapTitle || 'Karte';
+            iframe.title = placeholder.dataset.mapTitle || T.map;
             iframe.loading = 'lazy';
             iframe.referrerPolicy = 'no-referrer-when-downgrade';
             placeholder.replaceWith(iframe);

@@ -2063,3 +2063,24 @@ p, a, button, label, li, h1, h2, h3 {
 .form-note[data-state="error"] { color: #a34d43; font-size: 12px; }
 .form-note a { text-decoration: underline; }
 .contact-form[aria-busy="true"] [type="submit"] { opacity: .6; cursor: progress; }
+
+/* Language switch (DE / EN) in the main navigation */
+.main-navigation > a.lang-switch {
+    padding: 6px 9px;
+    border: 1px solid #bfc3b8;
+    font: 600 11px var(--sans);
+    letter-spacing: .14em;
+    line-height: 1;
+}
+.main-navigation > a.lang-switch:hover { opacity: 1; background: var(--ink); color: white; }
+@media (max-width: 1050px) {
+    .main-navigation > a.lang-switch {
+        align-self: flex-start;
+        margin-top: 24px;
+        padding: 10px 14px;
+        border: 1px solid #bfc3b8;
+        font: 600 13px var(--sans);
+        letter-spacing: .14em;
+    }
+}
+.legal-header .main-navigation > a.lang-switch { margin-top: 0; padding: 5px 8px; font-size: 11px; align-self: center; }

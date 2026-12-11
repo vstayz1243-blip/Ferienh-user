@@ -88,6 +88,14 @@ The installer configures UFW so that the website (TCP 80) and SSH (TCP 22) are r
 
 The website and `/api/availability` must be served from the same origin so the browser can call the API without exposing feed credentials or requiring a public CORS proxy.
 
+## English version
+
+English pages live in `en/` and are served at `/en/`, `/en/houses`, `/en/holiday-home-141`, `/en/holiday-home-136`, `/en/getaway`, `/en/faq` and `/en/contact`. Every German page has a DE/EN switch in the navigation that links to its counterpart (legal pages link to `/en/`). The imprint, privacy policy and image credits stay German; the English footer links to them.
+
+`site.js` reads the page's `lang` attribute and shows calendar, gallery and form texts in English on `lang="en"` pages. The English contact form sends `lang=en`; the inquiry mail then starts with `[EN]` and asks for a reply in English. `sitemap.xml` lists both versions with `hreflang` alternates (German is `x-default`).
+
+When German content changes, update the matching English page too.
+
 ## FAQ & Anreise
 
 `/faq` (`faq.html`) answers common guest questions and describes how to get there. Answers that are not yet known are marked with `<span class="faq-placeholder" data-placeholder>Bitte ergänzen: …</span>` and are highlighted on the page. Replace every placeholder before publishing; `grep -n data-placeholder faq.html` lists the remaining ones.
@@ -98,7 +106,7 @@ Fonts (`fonts/`), the GSAP animation library (`vendor/`, GSAP standard license) 
 
 ## Served files
 
-The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js`, the favicons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`), images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
+The Node server only serves public website assets: top-level `*.html` pages, the English pages in `en/*.html`, `style.css`, `site.js`, the favicons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`), images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
 
 ## Contact form delivery
 

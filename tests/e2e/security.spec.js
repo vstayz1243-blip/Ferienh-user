@@ -85,7 +85,8 @@ test('pages load no third-party resources before the visitor opts in', async ({ 
         external.push(url.href);
     });
     await page.route('**/api/availability**', (route) => route.fulfill({ status: 200, json: { house: '141', bookedDates: [] } }));
-    for (const path of ['/', '/haeuser', '/auszeit', '/faq', '/kontakt', '/ferienhaus-141.html', '/ferienhaus-136.html', '/datenschutz.html']) {
+    for (const path of ['/', '/haeuser', '/auszeit', '/faq', '/kontakt', '/ferienhaus-141.html', '/ferienhaus-136.html', '/datenschutz.html',
+        '/en/', '/en/houses', '/en/getaway', '/en/faq', '/en/contact', '/en/holiday-home-141', '/en/holiday-home-136']) {
         await page.goto(path, { waitUntil: 'networkidle' });
     }
     expect(external).toEqual([]);

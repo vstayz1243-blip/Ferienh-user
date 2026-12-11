@@ -24,14 +24,16 @@ const inquiries = createInquiryHandler();
 // Without it the site is treated as non-public (LAN/dev) and asks crawlers not to index it.
 const PUBLIC_SITE_URL = normalizeSiteUrl(process.env.PUBLIC_SITE_URL);
 
-const SITEMAP_PATHS = [
-    { path: '/', file: 'index.html', priority: '1.0' },
-    { path: '/haeuser', file: 'haeuser.html', priority: '0.9' },
-    { path: '/ferienhaus-141.html', file: 'ferienhaus-141.html', priority: '0.9' },
-    { path: '/ferienhaus-136.html', file: 'ferienhaus-136.html', priority: '0.9' },
-    { path: '/auszeit', file: 'auszeit.html', priority: '0.7' },
-    { path: '/faq', file: 'faq.html', priority: '0.6' },
-    { path: '/kontakt', file: 'kontakt.html', priority: '0.6' }
+// German pages and their English counterparts under /en/. Each pair is listed in the
+// sitemap with hreflang alternates so search engines show the right language.
+const PAGE_PAIRS = [
+    { de: { path: '/', file: 'index.html' }, en: { path: '/en/', file: 'en/index.html' }, priority: '1.0' },
+    { de: { path: '/haeuser', file: 'haeuser.html' }, en: { path: '/en/houses', file: 'en/houses.html' }, priority: '0.9' },
+    { de: { path: '/ferienhaus-141.html', file: 'ferienhaus-141.html' }, en: { path: '/en/holiday-home-141', file: 'en/holiday-home-141.html' }, priority: '0.9' },
+    { de: { path: '/ferienhaus-136.html', file: 'ferienhaus-136.html' }, en: { path: '/en/holiday-home-136', file: 'en/holiday-home-136.html' }, priority: '0.9' },
+    { de: { path: '/auszeit', file: 'auszeit.html' }, en: { path: '/en/getaway', file: 'en/getaway.html' }, priority: '0.7' },
+    { de: { path: '/faq', file: 'faq.html' }, en: { path: '/en/faq', file: 'en/faq.html' }, priority: '0.6' },
+    { de: { path: '/kontakt', file: 'kontakt.html' }, en: { path: '/en/contact', file: 'en/contact.html' }, priority: '0.6' }
 ];
 
 function normalizeSiteUrl(value) {
@@ -49,7 +51,7 @@ function normalizeSiteUrl(value) {
 // Only these files are served from the project directory. Everything else
 // (server code, deploy scripts, tests, README, node_modules, …) answers 404.
 const PUBLIC_ASSET_PATTERNS = [
-    /^\/[a-z0-9-]+\.html$/i,
+    /^\/(en\/)?[a-z0-9-]+\.html$/i,
     /^\/(style\.css|site\.js|favicon\.(ico|svg)|apple-touch-icon\.png)$/,
     /^\/Ferienhaus-Bilder\/[A-Za-z0-9._-]+\.(jpe?g|png|webp|svg)$/i,
     /^\/fonts\/[a-z0-9-]+\.woff2$/,
@@ -319,15 +321,25 @@ function buildRobotsTxt() {
 }
 
 async function buildSitemapXml() {
-    const entries = await Promise.all(SITEMAP_PATHS.map(async ({ path: urlPath, file, priority }) => {
-        let lastmod = '';
+    const lastmodOf = async (file) => {
         try {
             const { mtime } = await stat(path.join(ROOT, file));
-            lastmod = `\n    <lastmod>${mtime.toISOString().slice(0, 10)}</lastmod>`;
-        } catch {}
-        return `  <url>\n    <loc>${PUBLIC_SITE_URL}${urlPath}</loc>${lastmod}\n    <priority>${priority}</priority>\n  </url>`;
-    }));
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>\n`;
+            return `\n    <lastmod>${mtime.toISOString().slice(0, 10)}</lastmod>`;
+        } catch {
+            return '';
+        }
+    };
+    const entries = [];
+    for (const pair of PAGE_PAIRS) {
+        const alternates = ['de', 'en'].map((lang) =>
+            `\n    <xhtml:link rel="alternate" hreflang="${lang}" href="${PUBLIC_SITE_URL}${pair[lang].path}"/>`).join('')
+            + `\n    <xhtml:link rel="alternate" hreflang="x-default" href="${PUBLIC_SITE_URL}${pair.de.path}"/>`;
+        for (const lang of ['de', 'en']) {
+            const { path: urlPath, file } = pair[lang];
+            entries.push(`  <url>\n    <loc>${PUBLIC_SITE_URL}${urlPath}</loc>${await lastmodOf(file)}${alternates}\n    <priority>${pair.priority}</priority>\n  </url>`);
+        }
+    }
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
 async function serveStatic(request, response, url) {
@@ -365,7 +377,15 @@ async function serveStatic(request, response, url) {
         '/auszeit': '/auszeit.html',
         '/haeuser': '/haeuser.html',
         '/kontakt': '/kontakt.html',
-        '/faq': '/faq.html'
+        '/faq': '/faq.html',
+        '/en': '/en/index.html',
+        '/en/': '/en/index.html',
+        '/en/getaway': '/en/getaway.html',
+        '/en/houses': '/en/houses.html',
+        '/en/holiday-home-141': '/en/holiday-home-141.html',
+        '/en/holiday-home-136': '/en/holiday-home-136.html',
+        '/en/faq': '/en/faq.html',
+        '/en/contact': '/en/contact.html'
     };
     pathname = routeFiles[pathname] || pathname;
     const filePath = path.resolve(ROOT, `.${pathname}`);
