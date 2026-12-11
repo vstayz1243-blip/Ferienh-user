@@ -92,9 +92,13 @@ The website and `/api/availability` must be served from the same origin so the b
 
 `/faq` (`faq.html`) answers common guest questions and describes how to get there. Answers that are not yet known are marked with `<span class="faq-placeholder" data-placeholder>Bitte ergänzen: …</span>` and are highlighted on the page. Replace every placeholder before publishing; `grep -n data-placeholder faq.html` lists the remaining ones.
 
+## Privacy: no third-party requests by default
+
+Fonts (`fonts/`), the GSAP animation library (`vendor/`, GSAP standard license) and images are served from the site itself, so a normal page view sends no data to Google, Unsplash or other third parties. The Google Maps embed on `/haeuser` is a click-to-load placeholder (`.map-consent` in `site.js`); the iframe is only created after the visitor clicks “Karte laden”.
+
 ## Served files
 
-The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js` and images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`). Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
+The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js`, images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
 
 ## Contact form delivery
 

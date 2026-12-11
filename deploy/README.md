@@ -114,17 +114,17 @@ cd /opt/ferienhaus
 sudo bash deploy/update-raspberry-pi.sh
 ```
 
-Das Update holt `main`, installiert Produktionsabhängigkeiten neu, prüft die Node-Syntax, startet den Dienst neu und führt einen Healthcheck aus. Die lokale `.env` wird nicht überschrieben. Lokale Änderungen an versionierten Dateien können ein Fast-Forward-Update verhindern; solche Änderungen zuerst sichern oder verwerfen.
+Das Update holt `main`, installiert Produktionsabhängigkeiten neu, spielt die Nginx-Konfiguration neu ein, prüft die Node-Syntax, startet den Dienst neu und führt einen Healthcheck aus. Die lokale `.env` wird nicht überschrieben. Lokale Änderungen an versionierten Dateien können ein Fast-Forward-Update verhindern; solche Änderungen zuerst sichern oder verwerfen.
 
-## 7. Bewusst nur im lokalen Netzwerk erreichbar
+## 7. Netzwerk: Heimnetz plus optional Tailscale Funnel
 
-Diese Installation ist ausdrücklich für den Zugriff im Heimnetz vorgesehen:
+Die Grundinstallation ist nur im Heimnetz erreichbar:
 
 - UFW blockiert standardmäßig alle eingehenden Verbindungen.
 - TCP-Port 80 (Website) und TCP-Port 22 (SSH) sind ausschließlich aus dem beim Setup erkannten lokalen IPv4-Subnetz erreichbar.
 - Der Node.js-Prozess lauscht nur auf `127.0.0.1:3000`; Nginx ist der einzige Netzwerkzugang zur Website.
 - Im Router **keine Portfreigaben** für den Raspberry Pi einrichten. UPnP-Portfreigaben für den Pi ebenfalls vermeiden bzw. deaktivieren.
-- Es werden keine Domain, kein öffentlicher DNS-Eintrag, kein HTTPS-Zertifikat und kein Tunnel eingerichtet.
+- Öffentlich wird die Seite nur über Tailscale Funnel erreichbar (siehe Abschnitt 8). Dafür ist keine Portfreigabe und keine UFW-Regel nötig, weil Funnel die Anfragen lokal an Nginx übergibt.
 
 Nach einem Wechsel des Routers oder des lokalen IP-Subnetzes müssen die UFW-Regeln angepasst werden. Aktuelle Regeln anzeigen:
 
@@ -140,7 +140,39 @@ sudo ufw allow from 192.168.178.0/24 to any port 22 proto tcp
 sudo ufw allow from 192.168.178.0/24 to any port 80 proto tcp
 ```
 
-## 8. Betriebshinweise
+## 8. Öffentlich erreichbar machen (Tailscale Funnel)
+
+Tailscale Funnel macht die Website unter `https://<rechnername>.<tailnet>.ts.net` öffentlich erreichbar. Das HTTPS-Zertifikat kommt automatisch von Tailscale. Die TLS-Verbindung endet auf dem Pi, die Relay-Server von Tailscale sehen nur verschlüsselten Verkehr. Freigegeben wird nur Nginx auf Port 80. Andere Dienste auf dem Pi, zum Beispiel Paperless, bleiben privat.
+
+Einmalig in der Tailscale-Adminkonsole:
+
+1. **DNS** → *HTTPS Certificates* aktivieren.
+2. **Access controls** → Funnel für den Pi erlauben (die Konsole bietet beim ersten `tailscale funnel` einen Link dafür an), z. B.:
+   ```json
+   "nodeAttrs": [{ "target": ["autogroup:member"], "attr": ["funnel"] }]
+   ```
+
+Auf dem Pi:
+
+```bash
+sudo tailscale funnel --bg 80
+tailscale funnel status
+```
+
+Danach in `/opt/ferienhaus/.env` die öffentliche Adresse eintragen und den Dienst neu starten:
+
+```bash
+PUBLIC_SITE_URL=https://raspitest.<tailnet>.ts.net
+sudo systemctl restart ferienhaus
+```
+
+Funnel wieder abschalten: `sudo tailscale funnel --https=443 off`.
+
+Eine eigene Domain lässt sich mit Funnel nicht direkt einrichten. Sie kann beim Domain-Anbieter per Weiterleitung (HTTP-Redirect) auf die `ts.net`-Adresse zeigen.
+
+Nginx vertraut `X-Forwarded-For` nur von `127.0.0.1`/`::1`, also von Funnel. So gelten Rate-Limits und das Anfrage-Limit pro echtem Besucher.
+
+## 9. Betriebshinweise
 
 - Die Node-API cached die H&P-Daten eine Minute im Arbeitsspeicher.
 - Bei einem Neustart wird der Cache neu aufgebaut.

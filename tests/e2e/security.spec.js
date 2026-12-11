@@ -76,3 +76,26 @@ test('contact form treats user input as a value rather than executable markup', 
     await expect(page.locator('img[src="x"]')).toHaveCount(0);
     expect(dialogs).toEqual([]);
 });
+
+test('pages load no third-party resources before the visitor opts in', async ({ page }) => {
+    const external = [];
+    page.on('request', (request) => {
+        const url = new URL(request.url());
+        if (url.protocol === 'data:' || ['127.0.0.1', 'localhost'].includes(url.hostname)) return;
+        external.push(url.href);
+    });
+    await page.route('**/api/availability**', (route) => route.fulfill({ status: 200, json: { house: '141', bookedDates: [] } }));
+    for (const path of ['/', '/haeuser', '/auszeit', '/faq', '/kontakt', '/ferienhaus-141.html', '/ferienhaus-136.html', '/datenschutz.html']) {
+        await page.goto(path, { waitUntil: 'networkidle' });
+    }
+    expect(external).toEqual([]);
+});
+
+test('self-hosted fonts and scripts are served', async ({ request }) => {
+    for (const [path, type] of [['/fonts/roboto-latin-400-normal.woff2', 'font/woff2'], ['/vendor/gsap.min.js', 'text/javascript'], ['/vendor/ScrollTrigger.min.js', 'text/javascript']]) {
+        const response = await request.get(path);
+        expect(response.status(), path).toBe(200);
+        expect(response.headers()['content-type'], path).toContain(type);
+    }
+    expect((await request.get('/fonts/OFL.txt')).status()).toBe(404);
+});

@@ -24,6 +24,11 @@ runuser -u "$SERVICE_NAME" -- npm --prefix "$APP_DIR" install \
 echo "[ferienhaus] Prüfe JavaScript-Syntax"
 node --check "$APP_DIR/server.mjs"
 
+echo "[ferienhaus] Aktualisiere Nginx-Konfiguration"
+install -o root -g root -m 0644 "$APP_DIR/deploy/nginx-ferienhaus.conf" /etc/nginx/conf.d/ferienhaus.conf
+nginx -t
+systemctl reload nginx
+
 echo "[ferienhaus] Starte Dienst neu"
 systemctl restart "$SERVICE_NAME"
 systemctl is-active --quiet "$SERVICE_NAME"
