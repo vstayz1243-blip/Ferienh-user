@@ -76,6 +76,7 @@ test('with PUBLIC_SITE_URL robots.txt allows indexing and sitemap.xml lists publ
         'https://ferienhaus.example.test/ferienhaus-141.html',
         'https://ferienhaus.example.test/ferienhaus-136.html',
         'https://ferienhaus.example.test/auszeit',
+        'https://ferienhaus.example.test/faq',
         'https://ferienhaus.example.test/kontakt'
     ]);
     assert.match(xml, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/);

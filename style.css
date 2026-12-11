@@ -1998,6 +1998,53 @@ p, a, button, label, li, h1, h2, h3 {
 }
 
 
+/* FAQ & Anreise page */
+.faq-main { padding-top: 140px; padding-bottom: 40px; }
+.faq-intro .section-heading { margin-bottom: 40px; }
+.faq-jump { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 30px; }
+.faq-jump a { padding: 10px 18px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; font-weight: 600; transition: background .2s, color .2s; }
+.faq-jump a:hover { background: var(--ink); color: #fff; }
+.faq-group { display: grid; grid-template-columns: 220px 1fr; gap: 40px; padding-top: 60px; padding-bottom: 20px; scroll-margin-top: 90px; }
+.faq-group-title { margin: 0; font: 500 26px/1.2 var(--display); letter-spacing: -.02em; }
+.faq-list { border-top: 1px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-item summary { position: relative; padding: 22px 44px 22px 0; cursor: pointer; list-style: none; font-size: 16px; font-weight: 500; }
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::after { content: "+"; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 22px; font-weight: 300; transition: transform .2s; }
+.faq-item[open] summary::after { transform: translateY(-50%) rotate(45deg); }
+.faq-item summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.faq-answer { padding: 0 44px 24px 0; color: #4c5148; font-size: 15px; line-height: 1.65; }
+.faq-answer p { margin: 0 0 12px; }
+.faq-answer p:last-child { margin-bottom: 0; }
+.faq-placeholder { padding: 1px 6px; border: 1px dashed #c19a3f; border-radius: 3px; background: #fbf1d6; color: #7a5a12; font-size: .92em; }
+.arrival-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.arrival-card { padding: 28px; border: 1px solid var(--line); background: #fff; }
+.arrival-card .eyebrow { margin-bottom: 12px; }
+.arrival-card h4 { margin: 0 0 12px; font: 500 20px var(--display); }
+.arrival-card p { margin: 0 0 10px; color: #4c5148; font-size: 15px; line-height: 1.6; }
+.arrival-links { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 16px !important; }
+.faq-cta { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 80px; margin-bottom: 80px; padding: 40px; background: #e7ede4; }
+.faq-cta .eyebrow { margin-bottom: 10px; }
+.faq-cta h3 { margin: 0; font: 500 30px var(--display); letter-spacing: -.02em; }
+.faq-cta .button-dark { width: auto; margin-top: 0; }
+@media (max-width: 850px) {
+    .faq-main { padding-top: 110px; }
+    .faq-group { grid-template-columns: 1fr; gap: 18px; padding-top: 44px; }
+    .arrival-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+    .faq-cta { flex-direction: column; align-items: flex-start; padding: 28px; }
+    .faq-item summary { font-size: 15px; }
+    .arrival-card { padding: 22px; }
+}
+
+/* Four navigation links: between the burger breakpoint and wide screens, align the
+   navigation to the right so it cannot run into the brand. */
+@media (min-width: 1151px) and (max-width: 1360px) {
+    .site-header:not(.legal-header) .main-navigation { left: auto; right: 6.2%; transform: translateY(-50%); gap: clamp(16px, 1.7vw, 26px); font-size: 13px; }
+}
+.faq-intro .section-heading > div:first-child { flex-shrink: 0; }
+
 /* Contact form: spam trap and delivery status */
 .form-honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .form-note[data-state="success"] { color: #4f6249; font-size: 12px; font-weight: 600; }

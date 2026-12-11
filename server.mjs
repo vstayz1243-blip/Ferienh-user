@@ -30,6 +30,7 @@ const SITEMAP_PATHS = [
     { path: '/ferienhaus-141.html', file: 'ferienhaus-141.html', priority: '0.9' },
     { path: '/ferienhaus-136.html', file: 'ferienhaus-136.html', priority: '0.9' },
     { path: '/auszeit', file: 'auszeit.html', priority: '0.7' },
+    { path: '/faq', file: 'faq.html', priority: '0.6' },
     { path: '/kontakt', file: 'kontakt.html', priority: '0.6' }
 ];
 
@@ -360,7 +361,8 @@ async function serveStatic(request, response, url) {
         '/': '/index.html',
         '/auszeit': '/auszeit.html',
         '/haeuser': '/haeuser.html',
-        '/kontakt': '/kontakt.html'
+        '/kontakt': '/kontakt.html',
+        '/faq': '/faq.html'
     };
     pathname = routeFiles[pathname] || pathname;
     const filePath = path.resolve(ROOT, `.${pathname}`);

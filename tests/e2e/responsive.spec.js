@@ -22,6 +22,7 @@ const pages = [
     '/auszeit',
     '/haeuser',
     '/kontakt',
+    '/faq',
     '/ferienhaus-141.html',
     '/ferienhaus-136.html'
 ];
