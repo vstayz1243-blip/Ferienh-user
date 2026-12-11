@@ -98,7 +98,7 @@ Fonts (`fonts/`), the GSAP animation library (`vendor/`, GSAP standard license) 
 
 ## Served files
 
-The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js`, images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
+The Node server only serves public website assets: top-level `*.html` pages, `style.css`, `site.js`, the favicons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`), images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
 
 ## Contact form delivery
 
