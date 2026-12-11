@@ -200,3 +200,20 @@ test('without SMTP configuration the endpoint reports 503 so the form can fall b
     const response = await post(unconfiguredUrl, validInquiry());
     assert.equal(response.status, 503);
 });
+
+test('enquiries from the English pages are marked so the reply can be in English', async () => {
+    const { validateInquiry, buildInquiryMail } = await import('../lib/inquiry.mjs');
+    const config = { from: 'website@example.test', to: 'gastgeber@example.test' };
+
+    const english = validateInquiry({ ...validInquiry(), lang: 'en' });
+    assert.equal(english.lang, 'en');
+    const englishMail = buildInquiryMail(english, config);
+    assert.match(englishMail.subject, /^\[EN\] Buchungsanfrage/);
+    assert.match(englishMail.text, /Sprache: Englisch/);
+
+    const german = validateInquiry({ ...validInquiry(), lang: 'fr' });
+    assert.equal(german.lang, 'de');
+    const germanMail = buildInquiryMail(german, config);
+    assert.doesNotMatch(germanMail.subject, /\[EN\]/);
+    assert.doesNotMatch(germanMail.text, /Sprache:/);
+});
