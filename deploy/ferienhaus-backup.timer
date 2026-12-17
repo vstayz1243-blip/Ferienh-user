@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Ferienhaus Pi backup
+
+[Timer]
+# Before the unattended-upgrades reboot at 04:30.
+OnCalendar=*-*-* 03:30
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

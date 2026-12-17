@@ -181,3 +181,63 @@ Nginx vertraut `X-Forwarded-For` nur von `127.0.0.1`/`::1`, also von Funnel. So 
 - Der Pi sollte per LAN angebunden sein und ein zuverlässiges Netzteil sowie eine hochwertige microSD verwenden.
 - Raspberry Pi 3 B+ ist für eine kleine Ferienhaus-Website geeignet, aber kein Ersatz für hochverfügbares Hosting. Strom-, SD-Karten- oder Internet-Ausfälle machen die Seite vorübergehend nicht erreichbar.
 - Impressum, Datenschutzerklärung, echte Hausfotos, Bildrechte und Domain/HTTPS müssen vor dem öffentlichen Livegang abschließend geprüft werden.
+
+## 10. Backup auf die externe Platte
+
+`deploy/backup-raspberry-pi.sh` sichert täglich die Konfiguration des Pi und optional einen Paperless-Export auf die externe Backup-Platte. Bevor es etwas schreibt, prüft es zwei Dinge und bricht sonst ab:
+
+- **Stromversorgung:** `vcgencmd get_throttled` darf keine Unterspannung melden, weder aktuell noch seit dem letzten Start. Unter instabiler Spannung kann das NTFS-Dateisystem der Platte beschädigt werden.
+- **Richtige Platte:** Der Zielordner muss auf der Platte mit der UUID aus `BACKUP_DISK_UUID` liegen. Ist die Platte nicht eingehängt, schreibt das Skript nichts, auch nicht auf die SD-Karte.
+
+Gesichert werden:
+
+- `config/config-DATUM.tar.gz`: `.env` der Website (enthält Zugangsdaten), Nginx- und systemd-Konfiguration, `/etc/ferienhaus`, `/etc/fstab` sowie `cmdline.txt` und `config.txt`. Archive älter als `KEEP_DAYS` Tage werden gelöscht.
+- Optional der Paperless-Export (`document_exporter`) in den Export-Ordner von Paperless, der dafür auf der Backup-Platte liegen muss.
+- `LAST_SUCCESS`: Zeitpunkt des letzten erfolgreichen Laufs.
+
+### Einrichten
+
+Die Platte muss eingehängt sein, und die Unterspannungsprüfung muss `throttled=0x0` zeigen.
+
+```bash
+cd /opt/ferienhaus
+sudo install -d -m 700 /etc/ferienhaus
+sudo install -m 600 deploy/backup.conf.example /etc/ferienhaus/backup.conf
+sudo nano /etc/ferienhaus/backup.conf
+```
+
+In der Konfiguration `BACKUP_DIR` auf einen Ordner der eingehängten Platte setzen und, falls gewünscht, die Paperless-Werte eintragen. Den Zielordner einmalig anlegen und einen Probelauf machen:
+
+```bash
+sudo mkdir -p /mnt/external/pi-backup
+sudo bash deploy/backup-raspberry-pi.sh
+```
+
+Danach den täglichen Timer (03:30 Uhr, vor dem automatischen Neustart um 04:30 Uhr) aktivieren:
+
+```bash
+sudo install -m 644 deploy/ferienhaus-backup.service deploy/ferienhaus-backup.timer /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now ferienhaus-backup.timer
+systemctl list-timers ferienhaus-backup.timer
+```
+
+Letzten Lauf prüfen:
+
+```bash
+sudo journalctl -u ferienhaus-backup -n 30 --no-pager
+cat /mnt/external/pi-backup/LAST_SUCCESS
+```
+
+### Wiederherstellen
+
+Konfiguration: das gewünschte Archiv ansehen und einzelne Dateien zurückspielen, zum Beispiel die `.env`:
+
+```bash
+tar -tzf /mnt/external/pi-backup/config/config-DATUM.tar.gz
+sudo tar -xzf /mnt/external/pi-backup/config/config-DATUM.tar.gz -C / opt/ferienhaus/.env
+```
+
+Paperless: mit `document_importer ../export` in einer frischen Paperless-Installation.
+
+Eine Platte direkt neben dem Pi schützt vor einer defekten SD-Karte, aber nicht vor Diebstahl, Brand oder Überspannung. Für wichtige Paperless-Dokumente zusätzlich eine Kopie an einem anderen Ort aufbewahren.

@@ -1,0 +1,33 @@
+# Konfiguration für deploy/backup-raspberry-pi.sh
+# Auf dem Pi nach /etc/ferienhaus/backup.conf kopieren (Besitzer root, Rechte 600).
+
+# UUID der Backup-Platte (sudo blkid). Das Skript schreibt nur, wenn
+# BACKUP_DIR wirklich auf dieser Platte liegt.
+BACKUP_DISK_UUID="CC287C11287BF932"
+
+# Zielordner auf der Platte. Muss einmalig angelegt werden, solange die
+# Platte eingehängt ist; das Skript legt ihn nicht selbst an.
+BACKUP_DIR="/mnt/external/pi-backup"
+
+# Wie viele Tage Konfigurationsarchive aufbewahrt werden.
+KEEP_DAYS=14
+
+# Diese Dateien und Ordner landen täglich in config-DATUM.tar.gz.
+# Fehlende Pfade werden übersprungen.
+CONFIG_PATHS=(
+    /opt/ferienhaus/.env
+    /etc/nginx/conf.d/ferienhaus.conf
+    /etc/systemd/system/ferienhaus.service
+    /etc/ferienhaus
+    /etc/fstab
+    /boot/firmware/cmdline.txt
+    /boot/firmware/config.txt
+)
+
+# Paperless-Export (optional). Leer lassen, um ihn zu überspringen.
+# PAPERLESS_COMPOSE_DIR: Ordner mit der docker-compose.yml von Paperless.
+# PAPERLESS_EXPORT_DIR:  Host-Ordner, der im Container als ../export
+#                        eingebunden ist. Muss auf der Backup-Platte liegen.
+PAPERLESS_COMPOSE_DIR=""
+PAPERLESS_SERVICE="webserver"
+PAPERLESS_EXPORT_DIR=""
