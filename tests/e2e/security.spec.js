@@ -32,7 +32,7 @@ test('only public website assets are served from the project directory', async (
         const response = await request.get(path);
         expect([403, 404], path).toContain(response.status());
     }
-    for (const path of ['/', '/style.css', '/site.js', '/impressum.html', '/Ferienhaus-Bilder/dreiwelten-card.png',
+    for (const path of ['/', '/style.css', '/site.js', '/impressum', '/Ferienhaus-Bilder/dreiwelten-card.png',
         '/Ferienhaus-Bilder/04ebb78b-8a0e-4342-8643-5d6bcbdcb89d.JPG']) {
         const response = await request.get(path);
         expect(response.status(), path).toBe(200);
@@ -45,7 +45,7 @@ test('encoded path traversal cannot read files outside the web root', async ({ r
 });
 
 test('private H&P iCalendar feed URLs are not exposed in public frontend assets', async ({ request }) => {
-    for (const path of ['/', '/auszeit', '/haeuser', '/kontakt', '/faq', '/site.js', '/ferienhaus-141.html', '/ferienhaus-136.html']) {
+    for (const path of ['/', '/auszeit', '/haeuser', '/kontakt', '/faq', '/site.js', '/ferienhaus-141', '/ferienhaus-136']) {
         const response = await request.get(path);
         expect(response.ok()).toBeTruthy();
         const body = await response.text();
@@ -95,7 +95,7 @@ test('pages load no third-party resources before the visitor opts in', async ({ 
         external.push(url.href);
     });
     await page.route('**/api/availability**', (route) => route.fulfill({ status: 200, json: { house: '141', bookedDates: [] } }));
-    for (const path of ['/', '/haeuser', '/auszeit', '/faq', '/kontakt', '/ferienhaus-141.html', '/ferienhaus-136.html', '/datenschutz.html',
+    for (const path of ['/', '/haeuser', '/auszeit', '/faq', '/kontakt', '/ferienhaus-141', '/ferienhaus-136', '/datenschutz',
         '/en/', '/en/houses', '/en/getaway', '/en/faq', '/en/contact', '/en/holiday-home-141', '/en/holiday-home-136']) {
         await page.goto(path, { waitUntil: 'networkidle' });
     }
@@ -144,8 +144,8 @@ test('Content-Security-Policy causes no violations across the interactive featur
         route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>Map</title><p>Map</p>' }));
 
     // Every page with GSAP + ScrollTrigger running (vendor scripts are not blocked here) and scrolled through.
-    for (const path of ['/', '/auszeit', '/haeuser', '/faq', '/kontakt', '/ferienhaus-141.html', '/ferienhaus-136.html',
-        '/impressum.html', '/datenschutz.html', '/bildnachweise.html', '/en/', '/en/houses', '/en/getaway', '/en/faq',
+    for (const path of ['/', '/auszeit', '/haeuser', '/faq', '/kontakt', '/ferienhaus-141', '/ferienhaus-136',
+        '/impressum', '/datenschutz', '/bildnachweise', '/en/', '/en/houses', '/en/getaway', '/en/faq',
         '/en/contact', '/en/holiday-home-141', '/en/holiday-home-136']) {
         await page.goto(path, { waitUntil: 'networkidle' });
         await page.evaluate(async () => {

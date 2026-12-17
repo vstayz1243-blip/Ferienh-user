@@ -55,11 +55,11 @@ test('homepage renders the landing page and links to both main sections', async 
 });
 
 test('both detail pages can be opened directly', async ({ page }) => {
-    await page.goto('/ferienhaus-141.html');
+    await page.goto('/ferienhaus-141');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('141');
     await expect(page.locator('.detail-booking a[href^="https://etlink.hptouristik.de/"]')).toHaveCount(1);
 
-    await page.goto('/ferienhaus-136.html');
+    await page.goto('/ferienhaus-136');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('136');
     await expect(page.locator('.detail-booking a[href^="https://etlink.hptouristik.de/"]')).toHaveCount(1);
 });
@@ -382,7 +382,7 @@ test('contact form falls back to the e-mail program when direct delivery is unav
 });
 
 test('house detail inquiry preselects the requested house', async ({ page }) => {
-    await page.goto('/ferienhaus-136.html');
+    await page.goto('/ferienhaus-136');
     await page.getByRole('link', { name: /Aufenthalt anfragen/ }).click();
     await expect(page).toHaveURL(/\/kontakt$/);
     await expect(page.locator('#house')).toHaveValue('Ferienhaus 136');
