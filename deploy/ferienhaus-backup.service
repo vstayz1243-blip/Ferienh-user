@@ -1,0 +1,10 @@
+[Unit]
+Description=Ferienhaus Pi backup (configuration and Paperless export)
+After=local-fs.target docker.service
+Wants=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/ferienhaus/deploy/backup-raspberry-pi.sh
+Nice=10
+IOSchedulingClass=idle
