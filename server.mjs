@@ -48,6 +48,48 @@ function normalizeSiteUrl(value) {
     }
 }
 
+// Security headers for every response. server.mjs is the single place they are set
+// (Nginx only proxies), so dev, tests and the Pi behave the same.
+// The CSP allows only same-origin scripts, styles, fonts, images and API calls, plus
+// the Google Maps iframe that /haeuser loads after the visitor clicks the consent button.
+// JSON-LD blocks are data and are not affected by script-src.
+const CONTENT_SECURITY_POLICY = [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self'",
+    "font-src 'self'",
+    "connect-src 'self'",
+    'frame-src https://www.google.com',
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'self'"
+];
+// site.js calls a local FastAPI dev server (http://127.0.0.1:8000) when the page itself is
+// opened on localhost/127.0.0.1. Allow that origin only for such requests; the public site
+// (Funnel host name) and LAN access (Pi IP) keep connect-src 'self'.
+const DEV_API_ORIGIN = 'http://127.0.0.1:8000';
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
+
+function contentSecurityPolicy(hostname) {
+    if (!LOCAL_HOSTNAMES.has(hostname)) return CONTENT_SECURITY_POLICY.join('; ');
+    return CONTENT_SECURITY_POLICY
+        .map((directive) => directive === "connect-src 'self'" ? `${directive} ${DEV_API_ORIGIN}` : directive)
+        .join('; ');
+}
+
+function setSecurityHeaders(response, hostname) {
+    response.setHeader('Content-Security-Policy', contentSecurityPolicy(hostname));
+    // Browsers only honour HSTS over HTTPS (Tailscale Funnel); plain-HTTP LAN access is unaffected.
+    // No includeSubDomains/preload: ts.net is a shared domain.
+    response.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    response.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    response.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+}
+
 // Only these files are served from the project directory. Everything else
 // (server code, deploy scripts, tests, README, node_modules, …) answers 404.
 const PUBLIC_ASSET_PATTERNS = [
@@ -79,8 +121,7 @@ const mimeTypes = {
 function sendJson(response, statusCode, payload) {
     response.writeHead(statusCode, {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff'
+        'Cache-Control': 'no-store'
     });
     response.end(JSON.stringify(payload));
 }
@@ -299,8 +340,7 @@ async function handleApi(request, response, url) {
 function sendText(request, response, statusCode, contentType, body) {
     response.writeHead(statusCode, {
         'Content-Type': contentType,
-        'Cache-Control': 'public, max-age=3600',
-        'X-Content-Type-Options': 'nosniff'
+        'Cache-Control': 'public, max-age=3600'
     });
     if (request.method === 'HEAD') response.end();
     else response.end(body);
@@ -404,11 +444,7 @@ async function serveStatic(request, response, url) {
     try {
         const content = await readFile(filePath);
         const contentType = mimeTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
-        response.writeHead(200, {
-            'Content-Type': contentType,
-            'X-Content-Type-Options': 'nosniff',
-            'Referrer-Policy': 'strict-origin-when-cross-origin'
-        });
+        response.writeHead(200, { 'Content-Type': contentType });
         if (request.method === 'HEAD') response.end();
         else response.end(content);
     } catch {
@@ -419,6 +455,7 @@ async function serveStatic(request, response, url) {
 
 const server = http.createServer(async (request, response) => {
     const url = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+    setSecurityHeaders(response, url.hostname);
     if (url.pathname.startsWith('/api/')) {
         await handleApi(request, response, url);
         return;

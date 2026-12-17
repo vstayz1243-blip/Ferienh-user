@@ -108,6 +108,16 @@ Fonts (`fonts/`), the GSAP animation library (`vendor/`, GSAP standard license) 
 
 The Node server only serves public website assets: top-level `*.html` pages, the English pages in `en/*.html`, `style.css`, `site.js`, the favicons (`favicon.ico`, `favicon.svg`, `apple-touch-icon.png`), images in `Ferienhaus-Bilder/` (`.jpg`, `.jpeg`, `.png`, `.webp`, `.svg`) the self-hosted Roboto fonts in `fonts/` (`.woff2`, SIL Open Font License) and `vendor/gsap.min.js` / `vendor/ScrollTrigger.min.js`. Everything else in the project directory (server code, deploy scripts, tests, `README.md`, `package.json`, `node_modules`, dotfiles) answers 404. Add new asset types or folders to `PUBLIC_ASSET_PATTERNS` in `server.mjs`.
 
+## Security headers
+
+`server.mjs` sets the security headers on every response (`setSecurityHeaders`); Nginx only proxies and does not add them again, so no header is sent twice:
+
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src https://www.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'`
+- `Strict-Transport-Security: max-age=31536000` (no `includeSubDomains`/`preload`, because `ts.net` is shared; browsers ignore it over plain HTTP, so LAN access keeps working)
+- `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`
+
+The policy allows no inline code: pages must not contain inline `<script>` (JSON-LD `application/ld+json` data blocks are fine), `on…=` handlers, `style="…"` attributes or `<style>` blocks. Put styles in `style.css` and code in `site.js`; a Node test checks this. `frame-src` only admits the click-to-load Google Maps embed. When the page is opened on `localhost`/`127.0.0.1`, `connect-src` also allows `http://127.0.0.1:8000`, the local FastAPI dev server that `site.js` uses there; every other host name keeps `connect-src 'self'`.
+
 ## Contact form delivery
 
 `POST /api/inquiry` accepts the contact form as JSON and sends it by e-mail to `INQUIRY_TO` via SMTP (see `.env.example`). Guests' addresses are set as `Reply-To`, so you can answer directly. The endpoint validates every field, accepts same-origin requests only, ignores submissions that fill the hidden honeypot field, and limits each IP address to 5 inquiries per hour (in memory; behind Nginx the `X-Real-IP` header is trusted only from localhost).
@@ -158,7 +168,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright suite starts an isolated Node web server on port 4173 and runs in desktop Chromium and a mobile Chromium profile. Calendar API responses are mocked with deterministic test data; private H&P feeds and real bookings are not contacted. The suite covers navigation, both property detail pages, calendar loading/navigation/error states, gallery controls/lightbox/autoplay, contact-form validation, booking-link selection, responsive overflow, SEO basics, frontend secret exposure, path traversal and baseline security headers.
+The Playwright suite starts an isolated Node web server on port 4173 and runs in desktop Chromium and a mobile Chromium profile. Calendar API responses are mocked with deterministic test data; private H&P feeds and real bookings are not contacted. The suite covers navigation, both property detail pages, calendar loading/navigation/error states, gallery controls/lightbox/autoplay, contact-form validation, booking-link selection, responsive overflow, SEO basics, frontend secret exposure, path traversal, the security headers and the absence of Content-Security-Policy violations while using the map, gallery, calendars and contact form.
 
 Playwright reports are written to `playwright-report/` and failure artifacts to `test-results/`; both directories are excluded from Git.
 
