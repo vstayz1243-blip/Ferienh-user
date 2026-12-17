@@ -22,12 +22,17 @@ CONFIG_PATHS=(
     /etc/fstab
     /boot/firmware/cmdline.txt
     /boot/firmware/config.txt
+    /home/daniel/paperless/compose.yaml
+    /home/daniel/paperless/docker-compose.env
 )
 
 # Paperless-Export (optional). Leer lassen, um ihn zu überspringen.
 # PAPERLESS_COMPOSE_DIR: Ordner mit der docker-compose.yml von Paperless.
 # PAPERLESS_EXPORT_DIR:  Host-Ordner, der im Container als ../export
 #                        eingebunden ist. Muss auf der Backup-Platte liegen.
+# Beispiel für den Pi "raspitest":
+#   PAPERLESS_COMPOSE_DIR="/home/daniel/paperless"
+#   PAPERLESS_EXPORT_DIR="/mnt/external/paperless/export"
 PAPERLESS_COMPOSE_DIR=""
 PAPERLESS_SERVICE="webserver"
 PAPERLESS_EXPORT_DIR=""
