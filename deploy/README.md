@@ -216,10 +216,16 @@ sudo bash deploy/backup-raspberry-pi.sh
 Danach den täglichen Timer (03:30 Uhr, vor dem automatischen Neustart um 04:30 Uhr) aktivieren:
 
 ```bash
-sudo install -m 644 deploy/ferienhaus-backup.service deploy/ferienhaus-backup.timer /etc/systemd/system/
+sudo install -m 644 deploy/ferienhaus-backup.service deploy/ferienhaus-backup-notify.service deploy/ferienhaus-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now ferienhaus-backup.timer
 systemctl list-timers ferienhaus-backup.timer
+```
+
+Schlägt ein Lauf fehl, zum Beispiel wegen Unterspannung oder weil die Platte nicht eingehängt ist, startet systemd `ferienhaus-backup-notify.service`. Es schickt eine E-Mail mit den letzten Log-Zeilen an `INQUIRY_TO` und nutzt dafür die SMTP-Einstellungen aus `/opt/ferienhaus/.env`, wie das Kontaktformular. Ein anderer Empfänger lässt sich dort mit `ALERT_TO=` setzen. Testmail ohne echten Fehler:
+
+```bash
+sudo systemctl start ferienhaus-backup-notify.service
 ```
 
 Letzten Lauf prüfen:

@@ -2,6 +2,8 @@
 Description=Ferienhaus Pi backup (configuration and Paperless export)
 After=local-fs.target docker.service
 Wants=local-fs.target
+# Sends an e-mail (deploy/notify-backup-failure.mjs) if the backup fails.
+OnFailure=ferienhaus-backup-notify.service
 
 [Service]
 Type=oneshot

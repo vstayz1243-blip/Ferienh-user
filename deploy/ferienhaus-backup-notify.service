@@ -1,0 +1,6 @@
+[Unit]
+Description=E-mail warning when the Ferienhaus Pi backup fails
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node --env-file=/opt/ferienhaus/.env /opt/ferienhaus/deploy/notify-backup-failure.mjs ferienhaus-backup.service
