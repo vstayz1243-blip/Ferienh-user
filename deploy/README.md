@@ -177,7 +177,7 @@ Nginx vertraut `X-Forwarded-For` nur von `127.0.0.1`/`::1`, also von Funnel. So 
 - Die Node-API cached die H&P-Daten eine Minute im Arbeitsspeicher.
 - Bei einem Neustart wird der Cache neu aufgebaut.
 - systemd startet den Dienst nach einem Fehler automatisch neu und beim Booten.
-- Nginx begrenzt API-Anfragen und setzt grundlegende Security-Header. UFW blockiert Zugriffe von außerhalb des lokalen IPv4-Subnetzes.
+- Nginx begrenzt API-Anfragen. Die Security-Header (Content-Security-Policy, HSTS mit `max-age=31536000`, `nosniff`, Referrer-Policy, X-Frame-Options, Permissions-Policy) setzt `server.mjs` für jede Antwort, Nginx fügt sie nicht noch einmal hinzu. HSTS wirkt nur über HTTPS (Funnel); im LAN per HTTP bleibt alles erreichbar. UFW blockiert Zugriffe von außerhalb des lokalen IPv4-Subnetzes.
 - Der Pi sollte per LAN angebunden sein und ein zuverlässiges Netzteil sowie eine hochwertige microSD verwenden.
 - Raspberry Pi 3 B+ ist für eine kleine Ferienhaus-Website geeignet, aber kein Ersatz für hochverfügbares Hosting. Strom-, SD-Karten- oder Internet-Ausfälle machen die Seite vorübergehend nicht erreichbar.
 - Impressum, Datenschutzerklärung, echte Hausfotos, Bildrechte und Domain/HTTPS müssen vor dem öffentlichen Livegang abschließend geprüft werden.
