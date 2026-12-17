@@ -136,7 +136,7 @@ The booking buttons link directly to the H&P booking links for the respective ho
 
 The website currently uses Unsplash-hosted stock photos as temporary illustrative imagery. The homepage house cards each contain a five-image gallery; the two property detail pages also contain five-image galleries. The images are not photographs of the actual holiday homes.
 
-A public image-credit page is available at `/bildnachweise` (`bildnachweise.html`). The photo assets were audited across the HTML and CSS files; all externally loaded photographic assets found in the repository are served from `images.unsplash.com`. The standard Unsplash License permits free commercial and non-commercial use without mandatory attribution. It is not a public-domain dedication. Rights in recognizable people, trademarks, logos, and depicted artworks may require separate clearance. Review the current [Unsplash License](https://unsplash.com/de/lizenz) and [Terms](https://unsplash.com/terms) before publication.
+A public image-credit page is available at `/bildnachweise` (`bildnachweise.html`). The house photos are the host's own. The three attraction photos (`solemar-bad-duerrheim.jpg`, `donauquelle-donaueschingen.jpg`, `triberger-wasserfaelle.jpg`) come from Wikimedia Commons (CC0, CC BY-SA 3.0, CC BY-SA 4.0); the CC BY-SA images need author, licence and source on that page, and a note when they are changed (the Donauquelle photo is downscaled). The landscape image `schwarzwald-landschaft.jpg` is from Unsplash. Add a credit there for every new third-party image.
 
 Replace the stock photos with original property photos before presenting the galleries as factual representations of the houses.
 
