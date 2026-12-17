@@ -23,8 +23,8 @@ const pages = [
     '/haeuser',
     '/kontakt',
     '/faq',
-    '/ferienhaus-141.html',
-    '/ferienhaus-136.html'
+    '/ferienhaus-141',
+    '/ferienhaus-136'
 ];
 
 test.beforeEach(async ({ page }) => {

@@ -144,11 +144,11 @@ test('website pages and frontend assets are served successfully', async () => {
     const paths = [
         '/',
         '/faq',
-        '/ferienhaus-141.html',
-        '/ferienhaus-136.html',
-        '/impressum.html',
-        '/datenschutz.html',
-        '/bildnachweise.html',
+        '/ferienhaus-141',
+        '/ferienhaus-136',
+        '/impressum',
+        '/datenschutz',
+        '/bildnachweise',
         '/site.js',
         '/style.css'
     ];

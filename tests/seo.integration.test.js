@@ -75,9 +75,9 @@ test('with PUBLIC_SITE_URL robots.txt allows indexing and sitemap.xml lists publ
         'https://ferienhaus.example.test/en/',
         'https://ferienhaus.example.test/haeuser',
         'https://ferienhaus.example.test/en/houses',
-        'https://ferienhaus.example.test/ferienhaus-141.html',
+        'https://ferienhaus.example.test/ferienhaus-141',
         'https://ferienhaus.example.test/en/holiday-home-141',
-        'https://ferienhaus.example.test/ferienhaus-136.html',
+        'https://ferienhaus.example.test/ferienhaus-136',
         'https://ferienhaus.example.test/en/holiday-home-136',
         'https://ferienhaus.example.test/auszeit',
         'https://ferienhaus.example.test/en/getaway',
@@ -110,8 +110,8 @@ test('English pages link back to their German counterparts and vice versa', asyn
     const pairs = [
         ['index.html', 'en/index.html', '/', '/en/'],
         ['haeuser.html', 'en/houses.html', '/haeuser', '/en/houses'],
-        ['ferienhaus-141.html', 'en/holiday-home-141.html', '/ferienhaus-141.html', '/en/holiday-home-141'],
-        ['ferienhaus-136.html', 'en/holiday-home-136.html', '/ferienhaus-136.html', '/en/holiday-home-136'],
+        ['ferienhaus-141.html', 'en/holiday-home-141.html', '/ferienhaus-141', '/en/holiday-home-141'],
+        ['ferienhaus-136.html', 'en/holiday-home-136.html', '/ferienhaus-136', '/en/holiday-home-136'],
         ['auszeit.html', 'en/getaway.html', '/auszeit', '/en/getaway'],
         ['faq.html', 'en/faq.html', '/faq', '/en/faq'],
         ['kontakt.html', 'en/contact.html', '/kontakt', '/en/contact']
@@ -144,4 +144,66 @@ test('house detail pages contain valid VacationRental structured data', async ()
             await readFile(path.join(ROOT, image));
         }
     }
+});
+
+test('file names and /en redirect permanently to the short page URL', async () => {
+    const baseUrl = await startServer({ PUBLIC_SITE_URL: undefined });
+    const cases = [
+        ['/index.html', '/'],
+        ['/haeuser.html', '/haeuser'],
+        ['/ferienhaus-141.html?x=1', '/ferienhaus-141?x=1'],
+        ['/impressum.html', '/impressum'],
+        ['/en', '/en/'],
+        ['/en/index.html', '/en/'],
+        ['/en/holiday-home-136.html', '/en/holiday-home-136']
+    ];
+    for (const [from, to] of cases) {
+        const response = await fetch(baseUrl + from, { redirect: 'manual' });
+        assert.equal(response.status, 301, `${from} must redirect`);
+        assert.equal(response.headers.get('location'), to);
+    }
+    for (const page of ['/ferienhaus-141', '/ferienhaus-136', '/impressum', '/datenschutz', '/bildnachweise']) {
+        assert.equal((await fetch(baseUrl + page)).status, 200, `${page} must be served`);
+    }
+});
+
+test('pages link internally only to short URLs', async () => {
+    const files = ['index.html', 'haeuser.html', 'ferienhaus-141.html', 'ferienhaus-136.html', 'auszeit.html', 'faq.html',
+        'kontakt.html', 'impressum.html', 'datenschutz.html', 'bildnachweise.html', 'en/index.html', 'en/houses.html',
+        'en/holiday-home-141.html', 'en/holiday-home-136.html', 'en/getaway.html', 'en/faq.html', 'en/contact.html'];
+    for (const file of files) {
+        const html = await readFile(path.join(ROOT, file), 'utf8');
+        assert.doesNotMatch(html, /href="[^"]*\.html[^"]*"/, `${file} must not link to .html files`);
+    }
+});
+
+test('with PUBLIC_SITE_URL pages carry canonical, hreflang, og:url and absolute URLs', async () => {
+    const site = 'https://ferienhaus.example.test';
+    const baseUrl = await startServer({ PUBLIC_SITE_URL: site });
+
+    const html = await (await fetch(baseUrl + '/ferienhaus-141')).text();
+    assert.equal(html.match(/<link rel="canonical"/g).length, 1);
+    assert.match(html, new RegExp(`<link rel="canonical" href="${site}/ferienhaus-141">`));
+    assert.match(html, new RegExp(`<meta property="og:url" content="${site}/ferienhaus-141">`));
+    assert.match(html, new RegExp(`hreflang="de" href="${site}/ferienhaus-141"`));
+    assert.match(html, new RegExp(`hreflang="en" href="${site}/en/holiday-home-141"`));
+    assert.match(html, new RegExp(`hreflang="x-default" href="${site}/ferienhaus-141"`));
+    assert.match(html, new RegExp(`<meta property="og:image" content="${site}/Ferienhaus-Bilder/`));
+    const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(data.url, `${site}/ferienhaus-141`);
+    for (const image of [].concat(data.image)) assert.ok(image.startsWith(`${site}/`), image);
+
+    const english = await (await fetch(baseUrl + '/en/')).text();
+    assert.match(english, new RegExp(`<link rel="canonical" href="${site}/en/">`));
+    assert.match(english, new RegExp(`hreflang="de" href="${site}/"`));
+
+    const imprint = await (await fetch(baseUrl + '/impressum')).text();
+    assert.match(imprint, new RegExp(`<link rel="canonical" href="${site}/impressum">`));
+    assert.doesNotMatch(imprint, /rel="alternate"/);
+});
+
+test('without PUBLIC_SITE_URL pages carry no canonical link', async () => {
+    const baseUrl = await startServer({ PUBLIC_SITE_URL: undefined });
+    const html = await (await fetch(baseUrl + '/ferienhaus-141')).text();
+    assert.doesNotMatch(html, /rel="canonical"/);
 });

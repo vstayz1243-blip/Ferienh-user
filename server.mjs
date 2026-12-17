@@ -29,8 +29,8 @@ const PUBLIC_SITE_URL = normalizeSiteUrl(process.env.PUBLIC_SITE_URL);
 const PAGE_PAIRS = [
     { de: { path: '/', file: 'index.html' }, en: { path: '/en/', file: 'en/index.html' }, priority: '1.0' },
     { de: { path: '/haeuser', file: 'haeuser.html' }, en: { path: '/en/houses', file: 'en/houses.html' }, priority: '0.9' },
-    { de: { path: '/ferienhaus-141.html', file: 'ferienhaus-141.html' }, en: { path: '/en/holiday-home-141', file: 'en/holiday-home-141.html' }, priority: '0.9' },
-    { de: { path: '/ferienhaus-136.html', file: 'ferienhaus-136.html' }, en: { path: '/en/holiday-home-136', file: 'en/holiday-home-136.html' }, priority: '0.9' },
+    { de: { path: '/ferienhaus-141', file: 'ferienhaus-141.html' }, en: { path: '/en/holiday-home-141', file: 'en/holiday-home-141.html' }, priority: '0.9' },
+    { de: { path: '/ferienhaus-136', file: 'ferienhaus-136.html' }, en: { path: '/en/holiday-home-136', file: 'en/holiday-home-136.html' }, priority: '0.9' },
     { de: { path: '/auszeit', file: 'auszeit.html' }, en: { path: '/en/getaway', file: 'en/getaway.html' }, priority: '0.7' },
     { de: { path: '/faq', file: 'faq.html' }, en: { path: '/en/faq', file: 'en/faq.html' }, priority: '0.6' },
     { de: { path: '/kontakt', file: 'kontakt.html' }, en: { path: '/en/contact', file: 'en/contact.html' }, priority: '0.6' }
@@ -382,6 +382,62 @@ async function buildSitemapXml() {
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join('\n')}\n</urlset>\n`;
 }
 
+// Short, canonical URL of each page -> file that holds it.
+const ROUTE_FILES = {
+    '/': '/index.html',
+    '/auszeit': '/auszeit.html',
+    '/haeuser': '/haeuser.html',
+    '/kontakt': '/kontakt.html',
+    '/faq': '/faq.html',
+    '/ferienhaus-141': '/ferienhaus-141.html',
+    '/ferienhaus-136': '/ferienhaus-136.html',
+    '/impressum': '/impressum.html',
+    '/datenschutz': '/datenschutz.html',
+    '/bildnachweise': '/bildnachweise.html',
+    '/en/': '/en/index.html',
+    '/en/getaway': '/en/getaway.html',
+    '/en/houses': '/en/houses.html',
+    '/en/holiday-home-141': '/en/holiday-home-141.html',
+    '/en/holiday-home-136': '/en/holiday-home-136.html',
+    '/en/faq': '/en/faq.html',
+    '/en/contact': '/en/contact.html'
+};
+
+// Every other address of a page (its file name, /en without slash) answers with a
+// permanent redirect to the short URL, so search engines see one URL per page.
+const REDIRECTS = new Map([
+    ...Object.entries(ROUTE_FILES).map(([route, file]) => [file, route]),
+    ['/en', '/en/']
+]);
+
+// Language alternates per short URL, from PAGE_PAIRS.
+const ALTERNATES = new Map();
+for (const pair of PAGE_PAIRS) {
+    for (const lang of ['de', 'en']) ALTERNATES.set(pair[lang].path, pair);
+}
+
+// With PUBLIC_SITE_URL set, pages get a canonical link, hreflang alternates and og:url,
+// and relative URLs in og:image and JSON-LD become absolute.
+function addAbsoluteUrls(html, routePath) {
+    const absolute = (urlPath) => PUBLIC_SITE_URL + urlPath;
+    const tags = [
+        `<link rel="canonical" href="${absolute(routePath)}">`,
+        `<meta property="og:url" content="${absolute(routePath)}">`
+    ];
+    const pair = ALTERNATES.get(routePath);
+    if (pair) {
+        for (const lang of ['de', 'en']) {
+            tags.push(`<link rel="alternate" hreflang="${lang}" href="${absolute(pair[lang].path)}">`);
+        }
+        tags.push(`<link rel="alternate" hreflang="x-default" href="${absolute(pair.de.path)}">`);
+    }
+    return html
+        .replace(/(<meta property="og:image" content=")\//g, `$1${PUBLIC_SITE_URL}/`)
+        .replace(/(<script type="application\/ld\+json">)([\s\S]*?)(<\/script>)/g,
+            (match, open, json, close) => open + json.replace(/"\//g, `"${PUBLIC_SITE_URL}/`) + close)
+        .replace('</head>', `    ${tags.join('\n    ')}\n</head>`);
+}
+
 async function serveStatic(request, response, url) {
     if (request.method !== 'GET' && request.method !== 'HEAD') {
         response.writeHead(405, { Allow: 'GET, HEAD' });
@@ -412,22 +468,15 @@ async function serveStatic(request, response, url) {
         return;
     }
 
-    const routeFiles = {
-        '/': '/index.html',
-        '/auszeit': '/auszeit.html',
-        '/haeuser': '/haeuser.html',
-        '/kontakt': '/kontakt.html',
-        '/faq': '/faq.html',
-        '/en': '/en/index.html',
-        '/en/': '/en/index.html',
-        '/en/getaway': '/en/getaway.html',
-        '/en/houses': '/en/houses.html',
-        '/en/holiday-home-141': '/en/holiday-home-141.html',
-        '/en/holiday-home-136': '/en/holiday-home-136.html',
-        '/en/faq': '/en/faq.html',
-        '/en/contact': '/en/contact.html'
-    };
-    pathname = routeFiles[pathname] || pathname;
+    const redirectTo = REDIRECTS.get(pathname);
+    if (redirectTo) {
+        response.writeHead(301, { Location: redirectTo + url.search, 'Cache-Control': 'public, max-age=3600' });
+        response.end();
+        return;
+    }
+
+    const routePath = pathname;
+    pathname = ROUTE_FILES[pathname] || pathname;
     const filePath = path.resolve(ROOT, `.${pathname}`);
     if (!filePath.startsWith(ROOT + path.sep) || pathname.split('/').some((part) => part.startsWith('.'))) {
         response.writeHead(403);
@@ -442,8 +491,11 @@ async function serveStatic(request, response, url) {
     }
 
     try {
-        const content = await readFile(filePath);
+        let content = await readFile(filePath);
         const contentType = mimeTypes[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+        if (PUBLIC_SITE_URL && ROUTE_FILES[routePath]) {
+            content = addAbsoluteUrls(content.toString('utf8'), routePath);
+        }
         response.writeHead(200, { 'Content-Type': contentType });
         if (request.method === 'HEAD') response.end();
         else response.end(content);
