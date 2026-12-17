@@ -195,6 +195,17 @@ Gesichert werden:
 - Optional der Paperless-Export (`document_exporter`) in den Export-Ordner von Paperless, der dafür auf der Backup-Platte liegen muss.
 - `LAST_SUCCESS`: Zeitpunkt des letzten erfolgreichen Laufs.
 
+### Paperless auf die Platte umziehen (einmalig)
+
+Solange die Platte nicht eingehängt ist, liegen die Paperless-Ordner unter `/mnt/external/paperless` auf der SD-Karte. Einfach einhängen würde sie verdecken. `deploy/migrate-paperless-to-disk.sh` erledigt den Umzug:
+
+```bash
+cd /opt/ferienhaus
+sudo bash deploy/migrate-paperless-to-disk.sh
+```
+
+Das Skript prüft Stromversorgung und Platte, hält Paperless an, legt die SD-Ordner nach `/var/lib/paperless-sd-before-disk`, hängt die Platte ein, kopiert die Ordner und vergleicht jede Datei. Danach wird die Platte beim Start vor Docker eingehängt (`noauto` entfernt, alte Datei als `/etc/fstab.vor-umzug`), der leere Einhängeordner auf der SD-Karte wird mit `chattr +i` gesperrt, damit dort nie wieder Daten landen, und Paperless startet neu. Bei einem Fehler stellt es den vorherigen Zustand wieder her; gelöscht wird nichts. Die alten SD-Ordner erst entfernen, wenn Paperless ein paar Tage gut läuft.
+
 ### Einrichten
 
 Die Platte muss eingehängt sein, und die Unterspannungsprüfung muss `throttled=0x0` zeigen.
