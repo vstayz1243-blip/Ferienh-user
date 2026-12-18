@@ -130,3 +130,24 @@ test('stops when the migration has already been done', (t) => {
     assert.match(again.stderr, /schon gelaufen/);
     assert.equal(readdirSync(s.mountPoint).includes('paperless'), true);
 });
+
+test('accepts empty leftover paperless folders on the disk', (t) => {
+    const s = setup(t);
+    mkdirSync(path.join(s.disk, 'paperless', 'media'), { recursive: true });
+    mkdirSync(path.join(s.disk, 'paperless', 'postgres'));
+    const result = s.run();
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    assert.equal(s.read(path.join(s.mountPoint, 'paperless', 'media', 'documents', 'rechnung.pdf')), 'PDF-Inhalt');
+});
+
+test('refuses to copy over existing files on the disk and restores', (t) => {
+    const s = setup(t);
+    mkdirSync(path.join(s.disk, 'paperless'));
+    writeFileSync(path.join(s.disk, 'paperless', 'alt.pdf'), 'alt');
+    const result = s.run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /schon Dateien in paperless/);
+    assert.ok(!existsSync(path.join(s.state, 'mounted')));
+    assert.equal(s.read(path.join(s.mountPoint, 'paperless', 'media', 'documents', 'rechnung.pdf')), 'PDF-Inhalt');
+    assert.equal(s.read(path.join(s.disk, 'paperless', 'alt.pdf')), 'alt');
+});

@@ -104,13 +104,23 @@ disk_mounted || fail "$MOUNT_POINT ist nach dem Einhängen nicht die Platte $DIS
 
 # --- Copy and verify ------------------------------------------------------
 if [[ -d "$SD_KEEP_DIR/paperless" ]]; then
-    [[ ! -e "$MOUNT_POINT/paperless" ]] || fail "Auf der Platte gibt es schon einen Ordner paperless/. Bitte erst prüfen."
+    # Empty folders left over from earlier attempts are fine; files are not.
+    if [[ -e "$MOUNT_POINT/paperless" ]] && [[ -n "$(find "$MOUNT_POINT/paperless" -type f | head -n 1)" ]]; then
+        fail "Auf der Platte gibt es schon Dateien in paperless/. Bitte erst prüfen."
+    fi
     log "Kopiere die Ordner auf die Platte"
-    mkdir "$MOUNT_POINT/paperless"
+    mkdir -p "$MOUNT_POINT/paperless"
     tar -C "$SD_KEEP_DIR/paperless" -cf - . | tar -C "$MOUNT_POINT/paperless" -xf - --no-same-owner --no-same-permissions
     log "Vergleiche jede Datei mit dem Original"
-    diff -rq "$SD_KEEP_DIR/paperless" "$MOUNT_POINT/paperless" >/dev/null \
-        || fail "Die Kopie auf der Platte weicht vom Original ab. Die Originale liegen unverändert in $SD_KEEP_DIR/paperless."
+    # Every file of the original must exist on the disk with the same content.
+    # (Extra empty folders on the disk, e.g. from earlier attempts, are fine.)
+    copied=0
+    while IFS= read -r -d '' file; do
+        cmp -s "$SD_KEEP_DIR/paperless/$file" "$MOUNT_POINT/paperless/$file" \
+            || fail "Die Kopie von $file weicht vom Original ab. Die Originale liegen unverändert in $SD_KEEP_DIR/paperless."
+        copied=$((copied + 1))
+    done < <(cd "$SD_KEEP_DIR/paperless" && find . -type f -print0)
+    log "$copied Dateien geprüft"
     log "Kopie vollständig und identisch"
 fi
 for sub in export media consume; do
