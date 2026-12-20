@@ -186,7 +186,7 @@ Nginx vertraut `X-Forwarded-For` nur von `127.0.0.1`/`::1`, also von Funnel. So 
 
 `deploy/backup-raspberry-pi.sh` sichert täglich die Konfiguration des Pi und optional einen Paperless-Export auf die externe Backup-Platte. Bevor es etwas schreibt, prüft es zwei Dinge und bricht sonst ab:
 
-- **Stromversorgung:** `vcgencmd get_throttled` darf keine Unterspannung melden, weder aktuell noch seit dem letzten Start. Unter instabiler Spannung kann das NTFS-Dateisystem der Platte beschädigt werden.
+- **Stromversorgung:** `vcgencmd get_throttled` darf keine aktuelle Unterspannung melden, und im Kernel-Log darf in den letzten 60 Minuten (`UNDERVOLTAGE_WINDOW_MIN`) kein `Undervoltage detected` stehen. Unter instabiler Spannung kann das NTFS-Dateisystem der Platte beschädigt werden. Ein kurzer Einbruch beim Start, wenn die Platte anläuft, blockiert das nächtliche Backup nicht; er steht dann als Hinweis im Log.
 - **Richtige Platte:** Der Zielordner muss auf der Platte mit der UUID aus `BACKUP_DISK_UUID` liegen. Ist die Platte nicht eingehängt, schreibt das Skript nichts, auch nicht auf die SD-Karte.
 
 Gesichert werden:
@@ -208,7 +208,7 @@ Das Skript prüft Stromversorgung und Platte, hält Paperless an, legt die SD-Or
 
 ### Einrichten
 
-Die Platte muss eingehängt sein, und die Unterspannungsprüfung muss `throttled=0x0` zeigen.
+Die Platte muss eingehängt sein, und `vcgencmd get_throttled` darf keine aktuelle Unterspannung zeigen (Bit 0, also z. B. nicht `0x50005`).
 
 ```bash
 cd /opt/ferienhaus

@@ -40,6 +40,9 @@ case "$target" in
   *) echo "1111-2222" ;;
 esac`);
     stub(bin, 'docker', `echo "$PWD $*" >> "${path.join(dir, 'docker.log')}"`);
+    stub(bin, 'journalctl', `echo "$*" >> "${path.join(dir, 'journalctl.log')}"
+[ -n "\${FAKE_JOURNAL_FAIL}" ] && exit 1
+printf '%s' "\${FAKE_KERNEL_LOG}"`);
 
     const config = path.join(dir, 'backup.conf');
     writeFileSync(config, [
@@ -59,11 +62,13 @@ esac`);
             PATH: `${bin}:${process.env.PATH}`,
             BACKUP_CONFIG: config,
             FAKE_THROTTLED: '0x0',
+            FAKE_KERNEL_LOG: '',
+            FAKE_JOURNAL_FAIL: '',
             FAKE_DISK_UUID: DISK_UUID.toLowerCase(),
             ...env,
         },
     });
-    return { dir, backupDir, run, dockerLog: path.join(dir, 'docker.log') };
+    return { dir, backupDir, run, dockerLog: path.join(dir, 'docker.log'), journalLog: path.join(dir, 'journalctl.log') };
 }
 
 test('backs up configuration onto the disk and prunes old archives', (t) => {
@@ -86,8 +91,8 @@ test('backs up configuration onto the disk and prunes old archives', (t) => {
     assert.match(result.stdout, /missing fehlt/);
 });
 
-for (const throttled of ['0x50005', '0x50000', '0x1']) {
-    test(`refuses to write on undervoltage (${throttled})`, (t) => {
+for (const throttled of ['0x50005', '0x1']) {
+    test(`refuses to write on current undervoltage (${throttled})`, (t) => {
         const { backupDir, run } = setup(t);
         const result = run({ FAKE_THROTTLED: throttled });
         assert.notEqual(result.status, 0);
@@ -95,6 +100,41 @@ for (const throttled of ['0x50005', '0x50000', '0x1']) {
         assert.deepEqual(readdirSync(backupDir), []);
     });
 }
+
+test('refuses to write after recent undervoltage in the kernel log', (t) => {
+    const { backupDir, run, journalLog } = setup(t);
+    const result = run({
+        FAKE_THROTTLED: '0x50000',
+        FAKE_KERNEL_LOG: 'hwmon hwmon1: Undervoltage detected!\nhwmon hwmon1: Voltage normalised\n',
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Unterspannung in den letzten 60 Minuten/);
+    assert.deepEqual(readdirSync(backupDir), []);
+    assert.match(readFileSync(journalLog, 'utf8'), /-k -b --since -60min/);
+});
+
+test('refuses to write when undervoltage since boot cannot be checked', (t) => {
+    const { backupDir, run } = setup(t);
+    const result = run({ FAKE_THROTTLED: '0x50000', FAKE_JOURNAL_FAIL: '1' });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Kernel-Log ist nicht lesbar/);
+    assert.deepEqual(readdirSync(backupDir), []);
+});
+
+test('allows an undervoltage dip at boot that is no longer recent', (t) => {
+    const { backupDir, run } = setup(t);
+    const result = run({ FAKE_THROTTLED: '0xd0000', FAKE_KERNEL_LOG: 'usb 1-1: new device\n' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /nicht in den letzten 60 Minuten/);
+    assert.ok(existsSync(path.join(backupDir, 'LAST_SUCCESS')));
+});
+
+test('does not read the kernel log without undervoltage since boot', (t) => {
+    const { run, journalLog } = setup(t);
+    const result = run();
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(journalLog), false);
+});
 
 test('allows past throttling that is not undervoltage', (t) => {
     const { run } = setup(t);

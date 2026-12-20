@@ -9,6 +9,10 @@ BACKUP_DISK_UUID="CC287C11287BF932"
 # Platte eingehängt ist; das Skript legt ihn nicht selbst an.
 BACKUP_DIR="/mnt/external/pi-backup"
 
+# Unterspannung in so vielen Minuten vor dem Lauf verhindert das Backup.
+# Ein kurzer Einbruch beim Start (Platte läuft an) Stunden vorher nicht.
+UNDERVOLTAGE_WINDOW_MIN=60
+
 # Wie viele Tage Konfigurationsarchive aufbewahrt werden.
 KEEP_DAYS=14
 
