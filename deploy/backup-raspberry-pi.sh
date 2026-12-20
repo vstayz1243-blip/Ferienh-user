@@ -3,8 +3,10 @@
 # onto the external backup disk.
 #
 # Safety rules, checked before anything is written:
-#   1. Refuse to run while the Pi reports undervoltage (now or since boot),
+#   1. Refuse to run while the Pi reports undervoltage now, or if the kernel
+#      logged undervoltage within the last UNDERVOLTAGE_WINDOW_MIN minutes,
 #      because writing to the NTFS disk under unstable power risks corruption.
+#      A short dip hours earlier (the disk spinning up at boot) does not block.
 #   2. Refuse to write anywhere that is not on the backup disk (checked by
 #      UUID), so a missing mount can never fill the SD card.
 set -Eeuo pipefail
@@ -28,21 +30,34 @@ CONFIG_PATHS=()
 PAPERLESS_COMPOSE_DIR=""
 PAPERLESS_SERVICE="webserver"
 PAPERLESS_EXPORT_DIR=""
+UNDERVOLTAGE_WINDOW_MIN=60
 # shellcheck source=/dev/null
 source "$CONFIG_FILE"
 
 [[ -n "$BACKUP_DISK_UUID" ]] || fail "BACKUP_DISK_UUID ist nicht gesetzt."
 [[ -n "$BACKUP_DIR" ]] || fail "BACKUP_DIR ist nicht gesetzt."
 [[ "$KEEP_DAYS" =~ ^[0-9]+$ ]] || fail "KEEP_DAYS muss eine Zahl sein."
+[[ "$UNDERVOLTAGE_WINDOW_MIN" =~ ^[1-9][0-9]*$ ]] || fail "UNDERVOLTAGE_WINDOW_MIN muss eine Zahl größer 0 sein."
 
 # --- 1. Power check -------------------------------------------------------
 command -v vcgencmd >/dev/null || fail "vcgencmd nicht gefunden; Stromversorgung kann nicht geprüft werden."
 throttled="$(vcgencmd get_throttled)"
 throttled="${throttled#*=}"
 [[ "$throttled" =~ ^0x[0-9a-fA-F]+$ ]] || fail "Unerwartete Ausgabe von vcgencmd: $throttled"
-# Bit 0: undervoltage now, bit 16: undervoltage since boot.
-if (( throttled & 0x10001 )); then
+# Bit 0: undervoltage now.
+if (( throttled & 0x1 )); then
     fail "Unterspannung erkannt (get_throttled=$throttled). Kein Backup, um die Platte zu schützen."
+fi
+# Bit 16: undervoltage at some point since boot. The disk spinning up at boot
+# causes a dip of a few seconds, hours before the nightly run, so only refuse
+# if the kernel logged undervoltage recently.
+if (( throttled & 0x10000 )); then
+    recent_kernel_log="$(journalctl -k -b --since "-${UNDERVOLTAGE_WINDOW_MIN}min" -o cat --no-pager 2>/dev/null)" \
+        || fail "Unterspannung seit dem Start (get_throttled=$throttled), und das Kernel-Log ist nicht lesbar. Kein Backup."
+    if grep -qi "undervoltage detected" <<<"$recent_kernel_log"; then
+        fail "Unterspannung in den letzten $UNDERVOLTAGE_WINDOW_MIN Minuten (get_throttled=$throttled). Kein Backup, um die Platte zu schützen."
+    fi
+    log "Hinweis: Unterspannung seit dem Start, aber nicht in den letzten $UNDERVOLTAGE_WINDOW_MIN Minuten (get_throttled=$throttled)."
 fi
 log "Stromversorgung ok (get_throttled=$throttled)"
 
