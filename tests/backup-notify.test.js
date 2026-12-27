@@ -54,7 +54,9 @@ test('sends a warning mail with the last log lines', async () => {
     assert.equal(mails.length, 1);
     assert.match(mails[0], /^To: owner@example\.test$/m);
     assert.match(mails[0], /^Subject: \[.+\] Backup fehlgeschlagen$/m);
-    assert.match(mails[0], /Unterspannung erkannt/);
+    // Quoted-printable wraps long lines; where depends on the host name in the text.
+    const body = mails[0].replace(/=\n/g, '');
+    assert.match(body, /Unterspannung erkannt/);
 });
 
 test('ALERT_TO overrides the recipient', async () => {

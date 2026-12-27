@@ -136,6 +136,8 @@ test('calendar loads availability for both houses', async ({ page }) => {
     for (const house of ['141', '136']) {
         const calendar = page.locator(`[data-calendar-house="${house}"]`);
         await expect(calendar.locator('[data-calendar-status]')).toContainText('Live-Daten von H&P geladen');
+        // In the last days of a month the booked day is on the next calendar page.
+        if (dateOffset(5).slice(0, 7) !== dateOffset(0).slice(0, 7)) await calendar.locator('[data-calendar-next]').click();
         await expect(calendar.locator('.calendar-day.is-booked')).toHaveCount(1);
         await expect(calendar.locator('.calendar-day.is-unknown')).toHaveCount(0);
     }
@@ -170,7 +172,9 @@ test('calendar displays a controlled error when the API is unavailable', async (
 async function clickCalendarDate(calendar, key) {
     const day = calendar.locator(`[data-date="${key}"]`);
     for (let attempt = 0; attempt < 3 && await day.count() === 0; attempt += 1) {
-        await calendar.locator('[data-calendar-next]').click();
+        // The calendar may already show a later month than the requested day.
+        const firstShown = await calendar.locator('[data-date]').first().getAttribute('data-date');
+        await calendar.locator(key < firstShown ? '[data-calendar-prev]' : '[data-calendar-next]').click();
     }
     await day.click();
 }
